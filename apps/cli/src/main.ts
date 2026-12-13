@@ -99,6 +99,12 @@ function usageErrorFor(error: unknown): UsageError {
     );
   }
   if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
+    const noValue = /Option '([^']*)' does not take an argument/.exec(
+      message,
+    )?.[1];
+    if (noValue) {
+      return new UsageError(`Option "${noValue}" does not take a value.`);
+    }
     const opt = /Option '([^']*?)(?: <value>)?' argument/.exec(message)?.[1];
     return new UsageError(
       opt

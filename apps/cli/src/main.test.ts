@@ -463,6 +463,11 @@ describe("value validation", () => {
     );
     expect(r.err).not.toContain("ERR_PARSE_ARGS");
   });
+  it("words a value given to a flag that takes none", () => {
+    const r = run(["1", "m", "km", "--json=1"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('Option "--json" does not take a value.');
+  });
   it("keeps valid values unchanged", () => {
     expect(run(["1.5", "mi", "km"]).out).toBe("2.41402\n");
     expect(run(["-40", "c", "f"]).out).toBe("-40\n");
