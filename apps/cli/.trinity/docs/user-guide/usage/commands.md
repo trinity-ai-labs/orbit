@@ -30,4 +30,4 @@ Add `--json` for machine-readable output: `orbit 5 km mi --json` prints `{"value
 
 `orbit -v` or `orbit --version` prints the CLI's version (read from its `package.json`) and exits 0; with `--json` it prints `{"version":"..."}`. It takes precedence over `--help`.
 
-Units are given by symbol, name or alias. Output is just the number, so it pipes cleanly. Exit codes: 0 success, 1 usage error, 2 conversion error. Set `NO_COLOR` to disable colour in `--list` and error messages.
+Units are given by symbol, name or alias. Output is just the number, so it pipes cleanly. Exit codes: 0 success, 1 usage error, 2 conversion error (unknown unit, incompatible dimensions, below absolute zero, or a result too large to represent). Set `NO_COLOR` to disable colour in `--list` and error messages.

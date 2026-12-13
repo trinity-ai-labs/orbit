@@ -49,6 +49,6 @@ orbit 5 km mi --json   # {"value":5,"from":"km","to":"mi","result":3.10686}
 
 - `0` success
 - `1` usage error
-- `2` conversion error (unknown unit, incompatible dimensions, or below absolute zero)
+- `2` conversion error (unknown unit, incompatible dimensions, below absolute zero, or a result too large to represent)
 
 Built on [`@orbit/sdk`](../../packages/sdk). MIT licensed.

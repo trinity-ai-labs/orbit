@@ -1,6 +1,6 @@
 # Dev server port
 
-The Vite dev and preview servers bind to the port the Runner assigns through the `PORT` environment variable.
+The Vite dev and preview servers bind to the port in the `PORT` environment variable.
 
 - `vite.config.ts` reads `PORT`; an unset, empty or non-positive value falls back to 5173.
 - `strictPort` is on for both `server` and `preview`, in the web and extension modes. A taken port fails loudly instead of hopping to a port nobody can reach.

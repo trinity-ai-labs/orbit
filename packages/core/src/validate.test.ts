@@ -34,6 +34,12 @@ describe("parseDecimal", () => {
     null,
     undefined,
   ])("rejects %j", (input) => {
-    expect(() => parseDecimal(input)).toThrow(InvalidValueError);
+    expect(() => parseDecimal(input)).toThrow(new InvalidValueError(input));
+  });
+
+  it("words the error the same everywhere", () => {
+    expect(() => parseDecimal("0x10")).toThrow(
+      'Invalid value "0x10": expected a decimal number',
+    );
   });
 });

@@ -50,8 +50,9 @@
           "name": "web",
           "run": "pnpm run dev",
           "kind": "web",
+          "portVar": "PORT",
           "ready": {
-            "http": "/",
+            "http": "/orbit/",
             "timeoutSeconds": 60
           },
           "targets": [

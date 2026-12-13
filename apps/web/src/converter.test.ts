@@ -151,6 +151,7 @@ describe("URL state", () => {
     expect(from.getAttribute("aria-invalid")).toBe("true");
     expect(from.getAttribute("aria-describedby")).toBe("converter-error");
     expect(result()).toBe("");
+    expectResultHidden();
     expect(location.search).toBe("?from=xyz");
 
     type("2");
@@ -219,8 +220,10 @@ describe("overflow", () => {
   it("reports a result too large instead of showing Infinity", () => {
     load("?value=1e308&from=km&to=m");
     expect(message().textContent).toBe("Result is too large to represent");
+    expect(message().hidden).toBe(false);
     expect(field("value").getAttribute("aria-invalid")).toBe("true");
     expect(result()).toBe("");
+    expectResultHidden();
   });
 });
 
