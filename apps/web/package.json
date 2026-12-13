@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "build:extension": "vite build --mode extension",
     "zip:extension": "node scripts/zip-extension.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. apps/web/"
   },
   "dependencies": {
     "@orbit/core": "workspace:*"

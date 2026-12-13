@@ -4,9 +4,7 @@ Unit conversion for TypeScript and JavaScript. Length, mass, temperature, volume
 
 ## Install
 
-```sh
-npm install @orbit/sdk
-```
+Not published to npm yet. Clone the repository, run `pnpm install`, then `pnpm --filter @orbit/sdk build`.
 
 ## `convert(value, from, to)`
 
