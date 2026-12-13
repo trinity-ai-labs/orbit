@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Orbit Unit Converter",
-  "description": "Convert length and mass units as you type.",
+  "description": "Convert length, mass, temperature, volume and speed units as you type.",
   "version": "0.0.0",
   "action": {
     "default_popup": "index.html",

@@ -1,6 +1,6 @@
 # orbit
 
-A unit-conversion toolkit (length and mass): a TypeScript SDK, a small web converter and a CLI, all built on one verified core, `@orbit/core`.
+A unit-conversion toolkit (length, mass, temperature, volume and speed): a TypeScript SDK, a small web converter and a CLI, all built on one verified core, `@orbit/core`.
 
 ## Gate
 

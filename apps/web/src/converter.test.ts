@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { listUnits } from "@orbit/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import indexHtml from "../index.html?raw";
 import { mountConverter } from "./converter.js";
@@ -38,6 +39,14 @@ function pickPrecision(value: string): void {
 const result = (): string => field("result").textContent;
 const formula = (): HTMLElement => field("formula");
 const message = (): HTMLElement => field("converter-error");
+const box = (): HTMLElement =>
+  field("result").closest(".result") as HTMLElement;
+const expectResultHidden = (): void => {
+  expect(box().hidden).toBe(true);
+  expect(field("result").hidden).toBe(true);
+  expect(formula().hidden).toBe(true);
+  expect(result()).toBe("");
+};
 
 beforeEach(() => {
   localStorage.clear();
@@ -50,42 +59,32 @@ afterEach(() => {
 
 describe("units", () => {
   it.each(["from", "to"] as const)(
-    "%s holds one option per unit, grouped by dimension",
+    "%s offers every unit core lists, grouped by all five dimensions",
     (id) => {
       load();
       const groups = [...field(id).querySelectorAll("optgroup")];
-      expect(groups.map((g) => g.label)).toEqual(["length", "mass"]);
+      expect(groups.map((g) => g.label)).toEqual([
+        "length",
+        "mass",
+        "temperature",
+        "volume",
+        "speed",
+      ]);
       const options = groups.flatMap((g) => [...g.querySelectorAll("option")]);
       expect(options.map((o) => o.value)).toEqual(
-        "nm µm mm cm m km Mm in ft yd mi nmi µg mg g kg Mg t gr oz lb st".split(
-          " ",
-        ),
+        listUnits().map((u) => u.symbol),
       );
-      expect(field(id).querySelectorAll("option")).toHaveLength(22);
       expect(options[0]?.textContent).toBe("nm — nanometre");
     },
   );
-});
 
-describe("temperature units", () => {
-  it("are not offered, and a URL naming them falls back inline", () => {
-    load("?from=°C&to=K");
-    expect(field<HTMLSelectElement>("from").value).toBe("km");
-    expect(field<HTMLSelectElement>("to").value).toBe("mi");
-    expect(message().textContent).toBe('Unknown unit "°C". Unknown unit "K"');
-    expect(result()).toBe("");
-  });
-});
-
-describe("volume units", () => {
-  it("are not offered, and a URL naming them falls back inline", () => {
-    load("?from=gal&to=L");
-    expect(field<HTMLSelectElement>("from").value).toBe("km");
-    expect(field<HTMLSelectElement>("to").value).toBe("mi");
-    expect(message().textContent).toBe('Unknown unit "gal". Unknown unit "L"');
-    for (const id of ["from", "to"])
-      for (const o of field<HTMLSelectElement>(id).options)
-        expect(["L", "mL", "gal"]).not.toContain(o.value);
+  it.each([
+    ["?value=100&from=°C&to=°F", "212"],
+    ["?value=1&from=kn&to=km/h", "1.852"],
+  ])("restores %s from the URL", (search, expected) => {
+    load(search);
+    expect(message().hidden).toBe(true);
+    expect(result()).toBe(expected);
   });
 });
 
@@ -101,7 +100,7 @@ describe("live conversion", () => {
   it("shows no result and no error for an empty value", () => {
     load();
     type("   ");
-    expect(result()).toBe("");
+    expectResultHidden();
     expect(message().hidden).toBe(true);
   });
 
@@ -162,20 +161,35 @@ describe("URL state", () => {
 });
 
 describe("errors", () => {
-  it("flags a value that is not a number", () => {
-    load();
-    type("abc");
-    const input = field<HTMLInputElement>("value");
-    expect(message().textContent).toBe("Enter a number");
-    expect(message().hidden).toBe(false);
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toBe(message().id);
-    expect(result()).toBe("");
+  it.each(["abc", "0x10", "NaN", "Infinity"])(
+    "rejects %s with the core message and hides the Result box",
+    (bad) => {
+      load();
+      type(bad);
+      const input = field<HTMLInputElement>("value");
+      expect(message().textContent).toBe(
+        `Invalid value "${bad}": expected a decimal number`,
+      );
+      expect(message().hidden).toBe(false);
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(input.getAttribute("aria-describedby")).toBe(message().id);
+      expectResultHidden();
 
-    type("3");
-    expect(input.hasAttribute("aria-invalid")).toBe(false);
-    expect(input.hasAttribute("aria-describedby")).toBe(false);
-    expect(message().hidden).toBe(true);
+      type("2");
+      expect(input.hasAttribute("aria-invalid")).toBe(false);
+      expect(message().hidden).toBe(true);
+      expect(box().hidden).toBe(false);
+      expect(field("result").hidden).toBe(false);
+      expect(result()).toBe("1.24274");
+    },
+  );
+
+  it("flags below absolute zero on the value and from fields", () => {
+    load("?value=-300&from=°C&to=K");
+    expect(message().textContent).toContain("absolute zero");
+    expect(field("value").getAttribute("aria-invalid")).toBe("true");
+    expect(field("from").getAttribute("aria-invalid")).toBe("true");
+    expectResultHidden();
   });
 
   it("flags units of different dimensions on both selects", () => {
@@ -191,7 +205,13 @@ describe("errors", () => {
       expect(select.getAttribute("aria-describedby")).toBe(message().id);
     }
     expect(field("value").hasAttribute("aria-invalid")).toBe(false);
-    expect(result()).toBe("");
+    expectResultHidden();
+  });
+
+  it("hides the Result box for incompatible units across dimensions", () => {
+    load("?value=5&from=kg&to=L");
+    expect(message().hidden).toBe(false);
+    expectResultHidden();
   });
 });
 
@@ -267,7 +287,7 @@ describe("unit memory", () => {
     ["a null", "null"],
     ["a missing to", '{"from":"lb"}'],
     ["a non-string from", '{"from":3,"to":"kg"}'],
-    ["a temperature", '{"from":"°C","to":"kg"}'],
+    ["a temperature with a mass", '{"from":"°C","to":"kg"}'],
     ["an unknown from", '{"from":"xyz","to":"kg"}'],
     ["an unknown to", '{"from":"lb","to":"xyz"}'],
     ["mixed dimensions", '{"from":"km","to":"kg"}'],
@@ -277,6 +297,13 @@ describe("unit memory", () => {
     expect(selected()).toEqual(["km", "mi"]);
     expect(message().hidden).toBe(true);
     expect(result()).toBe("0.621371");
+  });
+
+  it("reopens on a stored temperature pair", () => {
+    localStorage.setItem(KEY, JSON.stringify({ from: "°C", to: "K" }));
+    load();
+    expect(selected()).toEqual(["°C", "K"]);
+    expect(message().hidden).toBe(true);
   });
 
   it("falls back when nothing is stored", () => {
