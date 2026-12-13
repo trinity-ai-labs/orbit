@@ -48,9 +48,12 @@ describe("mountFooter", () => {
     for (const a of links) {
       expect(a.getAttribute("href")?.startsWith(repoUrl)).toBe(true);
     }
-    expect(links[2]?.getAttribute("href")).toBe(
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      repoUrl,
+      `${repoUrl}/issues`,
       `${repoUrl}/blob/main/apps/web/CHANGELOG.md`,
-    );
+      `${repoUrl}#readme`,
+    ]);
     expect(document.body.innerHTML).not.toContain("npmjs.com");
   });
 
