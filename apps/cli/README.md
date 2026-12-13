@@ -21,7 +21,17 @@ orbit --list mass
 - `-v, --version`: print the CLI version (`--version --json` prints `{"version":"..."}`).
 - `-h, --help`: show help.
 
-Volume units are `L`, `mL` and `gal`.
+Volume units are `L`, `mL` and `gal`. Speed units are `km/h`, `mph`, `m/s` and `kn`.
+
+## From source
+
+Requires Node 22 or newer. Clone the repository, then:
+
+```sh
+pnpm install
+pnpm build
+node apps/cli/dist/bin.js 5 km mi
+```
 
 Negative values (`orbit -5 km m`) and exponents (`1e3`) are accepted. Colour is used only on a terminal, and never when `NO_COLOR` is set.
 

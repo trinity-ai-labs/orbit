@@ -2,6 +2,8 @@
 
 The orbit unit converter page. It is deployed to GitHub Pages and reused as the popup of a Chrome extension.
 
+The page converts length, mass, temperature, volume and speed units. See [deploying to GitHub Pages](.trinity/docs/tech-guide/deploy/github-pages.md).
+
 ## Chrome extension
 
 Build the popup:
