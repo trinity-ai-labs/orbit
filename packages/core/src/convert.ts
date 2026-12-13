@@ -104,7 +104,14 @@ function convertRaw(value: number, from: string, to: string): number {
   n /= g;
   d /= g;
   const max = BigInt(Number.MAX_SAFE_INTEGER);
-  if (n <= max && d <= max) return (value * Number(n)) / Number(d);
+  if (n <= max && d <= max) {
+    const product = value * Number(n);
+    // A huge input can overflow the product although the quotient is finite.
+    if (!Number.isFinite(product) && Number.isFinite(value)) {
+      return (value / Number(d)) * Number(n);
+    }
+    return product / Number(d);
+  }
   return value * (Number(n) / Number(d));
 }
 

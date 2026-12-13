@@ -136,8 +136,13 @@ describe("exact documented pairs", () => {
     [1, "kn", "km/h", 1.852],
     [100, "c", "f", 212],
     [0, "k", "c", -273.15],
-  ])("%d %s -> %s is exactly %d", (v, from, to, expected) => {
+  ])("%s %s -> %s is exactly %s", (v, from, to, expected) => {
     expect(convert(v, from, to)).toBe(expected);
+  });
+
+  it("stays finite when the intermediate product would overflow", () => {
+    expect(Number.isFinite(convert(1e308, "in", "m"))).toBe(true);
+    expect(convert(1e308, "in", "m") / 2.54e306).toBeCloseTo(1, 12);
   });
 });
 
