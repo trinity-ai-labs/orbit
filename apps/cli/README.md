@@ -23,6 +23,8 @@ orbit --list mass
 
 Volume units are `L`, `mL` and `gal`. Speed units are `km/h`, `mph`, `m/s` and `kn`.
 
+Negative values (`orbit -5 km m`) and exponents (`1e3`) are accepted. Colour is used only on a terminal, and never when `NO_COLOR` is set.
+
 ## From source
 
 Requires Node 22 or newer. Clone the repository, then:
@@ -32,8 +34,6 @@ pnpm install
 pnpm build
 node apps/cli/dist/bin.js 5 km mi
 ```
-
-Negative values (`orbit -5 km m`) and exponents (`1e3`) are accepted. Colour is used only on a terminal, and never when `NO_COLOR` is set.
 
 ## JSON output
 
