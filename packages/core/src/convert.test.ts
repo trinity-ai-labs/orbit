@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BelowAbsoluteZeroError,
   IncompatibleDimensionError,
+  InvalidValueError,
   UnknownUnitError,
   convert,
   listUnits,
@@ -190,11 +191,10 @@ describe("temperature", () => {
     expect(() => convert(-0.001, "k", "c")).toThrow(BelowAbsoluteZeroError);
   });
 
-  it("accepts exactly absolute zero, and passes NaN through", () => {
+  it("accepts exactly absolute zero", () => {
     expect(convert(-273.15, "c", "c")).toBe(-273.15);
     expect(convert(0, "k", "k")).toBe(0);
     expect(() => convert(-459.67, "f", "k")).not.toThrow();
-    expect(convert(NaN, "c", "f")).toBeNaN();
   });
 
   it("rejects temperature against another dimension", () => {
@@ -278,10 +278,6 @@ describe("resolution and errors", () => {
     expect(convert(1, "Miles", "km")).toBe(convert(1, "mi", "km"));
     expect(() => convert(1, "MI", "km")).toThrow(UnknownUnitError);
   });
-
-  it("passes NaN through", () => {
-    expect(convert(NaN, "m", "km")).toBeNaN();
-  });
 });
 
 describe("case-insensitive alias resolution", () => {
@@ -351,10 +347,27 @@ describe("precision", () => {
     expect(convert(1.234, "km/h", "km/h", { precision: 1 })).toBe(1.2);
   });
 
-  it("passes through huge and non-finite values", () => {
+  it("passes through huge values", () => {
     expect(convert(2 ** 53, "m", "m", { precision: 2 })).toBe(2 ** 53);
     expect(convert(1e21, "m", "m", { precision: 2 })).toBe(1e21);
-    expect(convert(Infinity, "m", "m", { precision: 2 })).toBe(Infinity);
+  });
+
+  it("rejects non-finite and non-number values", () => {
+    for (const bad of [NaN, Infinity, -Infinity, "5"]) {
+      expect(() => convert(bad as number, "m", "km")).toThrow(
+        InvalidValueError,
+      );
+    }
+    const err = (() => {
+      try {
+        convert(NaN, "m", "km");
+      } catch (e) {
+        return e as InvalidValueError;
+      }
+    })();
+    expect(err?.name).toBe("InvalidValueError");
+    expect(err?.input).toBeNaN();
+    expect(err?.message).toBe('Invalid value "NaN": expected a decimal number');
   });
 
   it("handles exponent-form values", () => {

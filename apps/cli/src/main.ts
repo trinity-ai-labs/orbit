@@ -4,7 +4,9 @@ import {
   BelowAbsoluteZeroError,
   convert,
   IncompatibleDimensionError,
+  InvalidValueError,
   listUnits,
+  parseDecimal,
   UnknownUnitError,
   type Dimension,
 } from "@orbit/sdk";
@@ -39,7 +41,7 @@ Usage:
   orbit --help
 
 Arguments:
-  <value>  the number to convert (negative numbers and 1e3 are accepted)
+  <value>  the number to convert (a decimal number; negative numbers and 1e3 are accepted)
   <from>   the unit to convert from (symbol, name or alias)
   <to>     the unit to convert to
 
@@ -68,7 +70,47 @@ Exit codes:
   2  conversion error (unknown unit, incompatible dimensions, or a value below absolute zero)
 `;
 
-class UsageError extends Error {}
+class UsageError extends Error {
+  constructor(
+    message: string,
+    readonly hint: string | null = 'Run "orbit --help" for usage.',
+  ) {
+    super(message);
+  }
+}
+
+function isDecimal(token: string): boolean {
+  try {
+    parseDecimal(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function usageErrorFor(error: unknown): UsageError {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = (error as { code?: string }).code;
+  if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+    const opt = /Unknown option '([^']*)'/.exec(message)?.[1] ?? "";
+    return new UsageError(
+      `Unknown option "${opt}". Run "orbit --help" for usage.`,
+      null,
+    );
+  }
+  if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
+    const opt = /Option '([^']*?)(?: <value>)?' argument/.exec(message)?.[1];
+    return new UsageError(
+      opt
+        ? `Option "${opt}" needs a value.`
+        : "An option is missing its value.",
+    );
+  }
+  if (code === "ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL") {
+    return new UsageError("Unexpected argument.");
+  }
+  return new UsageError("Invalid arguments.");
+}
 
 // parseArgs reads "-5" as a short option, so numeric-looking tokens are
 // pulled out as positionals first; a token after --precision stays with it.
@@ -94,7 +136,7 @@ function splitArgs(argv: string[]): { rest: string[]; numbers: string[] } {
       !isOptionValue &&
       !sawPositional &&
       /^-(\d|\.\d)/.test(token) &&
-      Number.isFinite(Number(token))
+      isDecimal(token)
     ) {
       numbers.push(token);
       sawPositional = true;
@@ -130,11 +172,7 @@ function parsePlaces(raw: string | undefined): number | undefined {
 }
 
 function parseValue(raw: string): number {
-  const n = raw.trim() === "" ? NaN : Number(raw.trim());
-  if (!Number.isFinite(n)) {
-    throw new UsageError(`Invalid value "${raw}": expected a finite number.`);
-  }
-  return n;
+  return parseDecimal(raw);
 }
 
 function paint(
@@ -209,9 +247,7 @@ function run(argv: string[], io: Io, json: boolean): number {
       },
     });
   } catch (error) {
-    throw new UsageError(
-      error instanceof Error ? error.message : String(error),
-    );
+    throw usageErrorFor(error);
   }
   const { values } = parsed;
   // Negative numbers were lifted out of position; they only ever lead the value.
@@ -300,7 +336,11 @@ export function main(argv: string[], io: Io): number {
     return run(argv, io, json);
   } catch (error) {
     if (error instanceof UsageError) {
-      writeError(io, json, error.message, 'Run "orbit --help" for usage.');
+      writeError(io, json, error.message, error.hint ?? undefined);
+      return 1;
+    }
+    if (error instanceof InvalidValueError) {
+      writeError(io, json, error.message);
       return 1;
     }
     throw error;

@@ -46,3 +46,13 @@ export class BelowAbsoluteZeroError extends Error {
     this.absoluteZero = absoluteZero;
   }
 }
+
+export class InvalidValueError extends Error {
+  readonly input: unknown;
+
+  constructor(input: unknown) {
+    super(`Invalid value "${String(input)}": expected a decimal number`);
+    this.name = "InvalidValueError";
+    this.input = input;
+  }
+}

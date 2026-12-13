@@ -119,7 +119,6 @@ describe("overflow", () => {
 describe("usage errors exit 1", () => {
   it.each([
     [["5", "km"]],
-    [["abc", "km", "mi"]],
     [["1", "km", "mi", "--precision", "0"]],
     [["1", "km", "mi", "--precision", "22"]],
     [["1", "km", "mi", "--precision", "1.5"]],
@@ -428,5 +427,45 @@ describe("--places", () => {
     expect(out).toContain("[--places <n>]");
     expect(out).toContain("--places <n>  ");
     expect(out).toContain("orbit 100 mi km --places 4");
+  });
+});
+
+describe("value validation", () => {
+  it("rejects abc with the value message and no hint", () => {
+    expect(run(["abc", "km", "mi"])).toEqual({
+      code: 1,
+      out: "",
+      err: 'Invalid value "abc": expected a decimal number\n',
+    });
+  });
+  it.each(["0x10", "NaN", "Infinity", "1e999"])(
+    "rejects %s with one stderr line and exit 1",
+    (value) => {
+      expect(run([value, "m", "km"])).toEqual({
+        code: 1,
+        out: "",
+        err: `Invalid value "${value}": expected a decimal number\n`,
+      });
+    },
+  );
+  it("prints the exact JSON error", () => {
+    expect(run(["--json", "0x10", "m", "km"])).toEqual({
+      code: 1,
+      out: "",
+      err: '{"error":"Invalid value \\"0x10\\": expected a decimal number"}\n',
+    });
+  });
+  it("words an unknown option itself", () => {
+    const r = run(["5", "m", "km", "--frobnicate"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toBe(
+      'Unknown option "--frobnicate". Run "orbit --help" for usage.\n',
+    );
+    expect(r.err).not.toContain("ERR_PARSE_ARGS");
+  });
+  it("keeps valid values unchanged", () => {
+    expect(run(["1.5", "mi", "km"]).out).toBe("2.41402\n");
+    expect(run(["-40", "c", "f"]).out).toBe("-40\n");
+    expect(run(["1e3", "m", "km"]).out).toBe("1\n");
   });
 });

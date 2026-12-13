@@ -1,6 +1,7 @@
 import {
   BelowAbsoluteZeroError,
   IncompatibleDimensionError,
+  InvalidValueError,
   UnknownUnitError,
 } from "./errors.js";
 import {
@@ -48,6 +49,9 @@ export function convert(
   to: string,
   options?: ConvertOptions,
 ): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new InvalidValueError(value);
+  }
   const result = convertRaw(value, from, to);
   const p = options?.precision;
   if (p === undefined) return result;
