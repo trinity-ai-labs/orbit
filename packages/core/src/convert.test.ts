@@ -117,19 +117,27 @@ describe("round trip", () => {
   });
 });
 
-describe("length and mass keep the factor formula", () => {
-  it("matches (value * from.factor) / to.factor bit for bit", () => {
-    const values = [0, 1, -1, 5, 1e-6, 1e9];
-    for (const dimension of ["length", "mass"] as const)
-      for (const a of listUnits(dimension))
-        for (const b of listUnits(dimension))
-          for (const v of values) {
-            const expected =
-              a.symbol === b.symbol ? v : (v * a.factor) / b.factor;
-            expect(Object.is(convert(v, a.symbol, b.symbol), expected)).toBe(
-              true,
-            );
-          }
+describe("exact documented pairs", () => {
+  it.each([
+    [1, "mi", "km", 1.609344],
+    [1000, "g", "kg", 1],
+    [2, "miles", "km", 3.218688],
+    [1, "gal", "L", 3.785411784],
+    [1, "mi", "in", 63360],
+    [1, "ft", "in", 12],
+    [1, "yd", "ft", 3],
+    [1, "mi", "ft", 5280],
+    [1, "lb", "oz", 16],
+    [1, "st", "lb", 14],
+    [1, "lb", "gr", 7000],
+    [1, "gal", "mL", 3785.411784],
+    [1, "km", "m", 1000],
+    [1, "L", "mL", 1000],
+    [1, "kn", "km/h", 1.852],
+    [100, "c", "f", 212],
+    [0, "k", "c", -273.15],
+  ])("%d %s -> %s is exactly %d", (v, from, to, expected) => {
+    expect(convert(v, from, to)).toBe(expected);
   });
 });
 

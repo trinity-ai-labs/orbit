@@ -8,3 +8,4 @@ A test command runs against the services the build declares in `.trinity/structu
 
 | area | must be right | test type | checked by hand | probe tool |
 | --- | --- | --- | --- | --- |
+| core conversion | documented exact pairs convert exactly (length, mass, volume, temperature, speed) | unit: Vitest table over pairs asserting toBe | no | pnpm exec vitest run packages/core |
