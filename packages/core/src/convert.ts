@@ -5,6 +5,7 @@ import {
 } from "./errors.js";
 import {
   ALIAS_INDEX_FOLDED,
+  RATIO_SCALES,
   SPEED_SCALES,
   TEMPERATURE_SCALES,
   UNIT_INDEX,
@@ -92,7 +93,31 @@ function convertRaw(value: number, from: string, to: string): number {
     return (value * (from_.num * to_.den)) / (from_.den * to_.num);
   }
   if (a === b) return value;
-  return (value * a.factor) / b.factor;
+  const ra = RATIO_SCALES.get(a.symbol);
+  const rb = RATIO_SCALES.get(b.symbol);
+  if (!ra || !rb) return (value * a.factor) / b.factor;
+  // Reduce the integer ratio exactly, then multiply and divide once so that
+  // integer inputs land on the double nearest the true rational result.
+  let n = BigInt(ra.num) * BigInt(rb.den);
+  let d = BigInt(ra.den) * BigInt(rb.num);
+  const g = gcd(n, d);
+  n /= g;
+  d /= g;
+  const max = BigInt(Number.MAX_SAFE_INTEGER);
+  if (n <= max && d <= max) {
+    const product = value * Number(n);
+    // A huge input can overflow the product although the quotient is finite.
+    if (!Number.isFinite(product) && Number.isFinite(value)) {
+      return (value / Number(d)) * Number(n);
+    }
+    return product / Number(d);
+  }
+  return value * (Number(n) / Number(d));
+}
+
+function gcd(a: bigint, b: bigint): bigint {
+  while (b) [a, b] = [b, a % b];
+  return a;
 }
 
 export function listUnits(dimension?: Dimension): UnitInfo[] {
