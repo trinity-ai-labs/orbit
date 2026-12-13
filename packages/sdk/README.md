@@ -124,7 +124,7 @@ try {
 
 ## `parseDecimal(input)`
 
-Parses a string into a number. Surrounding whitespace is trimmed, and a sign, fraction and exponent are accepted. Hex, binary, `Infinity`, `NaN` and the empty string are rejected with `InvalidValueError`.
+Parses a string into a number; a finite number is returned unchanged. Surrounding whitespace is trimmed, and a sign, fraction and exponent are accepted. Hex, binary, `Infinity`, `NaN` and the empty string are rejected with `InvalidValueError`.
 
 ```ts
 import { parseDecimal } from "@orbit/sdk";
