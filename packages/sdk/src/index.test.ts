@@ -7,10 +7,12 @@ describe("@orbit/sdk", () => {
     expect(Object.keys(sdk).sort()).toEqual([
       "BelowAbsoluteZeroError",
       "IncompatibleDimensionError",
+      "InvalidValueError",
       "UnknownUnitError",
       "convert",
       "listUnitSymbols",
       "listUnits",
+      "parseDecimal",
     ]);
     expect(Object.keys(sdk).sort()).toEqual(
       [...Object.keys(core), "listUnitSymbols"].sort(),
@@ -80,5 +82,12 @@ describe("@orbit/sdk", () => {
     expect(() => sdk.convert(1, "c", "m")).toThrow(
       sdk.IncompatibleDimensionError,
     );
+  });
+
+  it("rejects NaN with InvalidValueError", () => {
+    expect(() => sdk.convert(NaN, "m", "km")).toThrow(
+      new sdk.InvalidValueError(NaN),
+    );
+    expect(() => sdk.convert(NaN, "m", "km")).toThrow(sdk.InvalidValueError);
   });
 });
