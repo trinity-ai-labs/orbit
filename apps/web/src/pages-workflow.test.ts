@@ -36,8 +36,8 @@ const runs = (job: Job): string[] =>
   job.steps.flatMap((s) => (s.run ? [s.run] : []));
 
 describe("pages workflow", () => {
-  it("is the only workflow and runs on push to main only", () => {
-    expect(readdirSync(dir)).toEqual(["pages.yml"]);
+  it("runs on push to main only; the checks workflow sits beside it", () => {
+    expect(readdirSync(dir).sort()).toEqual(["checks.yml", "pages.yml"]);
     expect(workflow.on).toEqual({ push: { branches: ["main"] } });
   });
 
