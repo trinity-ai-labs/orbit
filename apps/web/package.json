@@ -35,6 +35,24 @@
     ],
     "embeds": [
       "packages/core"
-    ]
+    ],
+    "run": {
+      "requires": [],
+      "tasks": [],
+      "processes": [
+        {
+          "name": "web",
+          "run": "pnpm run dev",
+          "kind": "web",
+          "ready": {
+            "http": "/",
+            "timeoutSeconds": 60
+          },
+          "targets": [
+            "GitHub Pages"
+          ]
+        }
+      ]
+    }
   }
 }
