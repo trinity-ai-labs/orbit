@@ -2,6 +2,11 @@
   "name": "@orbit/web",
   "version": "0.6.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trinity-ai-labs/orbit.git",
+    "directory": "apps/web"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

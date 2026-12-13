@@ -1,13 +1,25 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import manifestText from "../public/manifest.json?raw";
+import pkgText from "../package.json?raw";
+import viteConfig from "../vite.config.js";
 import { mountFooter } from "./footer.js";
+import { normalizeRepoUrl } from "./repo-url.js";
+
+const repoUrl = normalizeRepoUrl(
+  (JSON.parse(pkgText) as { repository: string | { url: string } }).repository,
+);
 
 const expectedName = (JSON.parse(manifestText) as { name: string }).name;
 
 describe("mountFooter", () => {
   beforeEach(() => {
     document.body.innerHTML = "<main></main>";
+    vi.stubGlobal("__REPO_URL__", repoUrl);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("shows the extension name after main", () => {
@@ -22,40 +34,31 @@ describe("mountFooter", () => {
     expect(footer?.textContent).toBe(`Chrome extension: ${expectedName}`);
   });
 
-  it("adds the npm and GitHub links in web mode", () => {
+  it("lists the four repo links in a labelled nav in web mode", () => {
     mountFooter(document, { mode: "production" });
-    const footer = document.querySelector("footer.site-footer");
-    const links = footer?.querySelectorAll("a");
-    expect(links).toHaveLength(5);
-    expect(links?.[4]?.textContent).toBe("Docs");
-    expect(links?.[4]?.getAttribute("href")).toBe(
-      "https://github.com/LorenzoWynberg/orbit#readme",
+    const links = [
+      ...document.querySelectorAll('footer nav[aria-label="Project links"] a'),
+    ];
+    expect(links.map((a) => a.textContent)).toEqual([
+      "Source",
+      "Report an issue",
+      "Changelog",
+      "Docs",
+    ]);
+    for (const a of links) {
+      expect(a.getAttribute("href")?.startsWith(repoUrl)).toBe(true);
+    }
+    expect(links[2]?.getAttribute("href")).toBe(
+      `${repoUrl}/blob/main/apps/web/CHANGELOG.md`,
     );
-    expect(links?.[3]?.textContent).toBe("Changelog");
-    expect(links?.[3]?.getAttribute("href")).toBe(
-      "https://github.com/LorenzoWynberg/orbit/releases",
-    );
-    expect(links?.[2]?.textContent).toBe("Report an issue");
-    expect(links?.[2]?.getAttribute("href")).toBe(
-      "https://github.com/LorenzoWynberg/orbit/issues",
-    );
-    expect(links?.[1]?.textContent).toBe("Source on GitHub");
-    expect(links?.[1]?.getAttribute("href")).toBe(
-      "https://github.com/LorenzoWynberg/orbit",
-    );
-    expect(links?.[0]?.textContent).toBe("CLI on npm");
-    expect(links?.[0]?.getAttribute("href")).toBe(
-      "https://www.npmjs.com/package/@orbit/cli",
-    );
-    expect(footer?.textContent).toBe(
-      `Chrome extension: ${expectedName}CLI on npmSource on GitHubReport an issueChangelogDocs`,
-    );
+    expect(document.body.innerHTML).not.toContain("npmjs.com");
   });
 
   it("has no link in extension mode", () => {
     mountFooter(document, { mode: "extension" });
     const footer = document.querySelector("footer.site-footer");
     expect(footer?.querySelector("a")).toBeNull();
+    expect(footer?.querySelector("nav")).toBeNull();
     expect(footer?.textContent).toBe(`Chrome extension: ${expectedName}`);
   });
 
@@ -77,5 +80,27 @@ describe("mountFooter", () => {
     mountFooter(document);
     mountFooter(document);
     expect(document.querySelectorAll("footer.site-footer")).toHaveLength(1);
+  });
+});
+
+describe("repo url", () => {
+  it.each(["production", "extension"])(
+    "defines __REPO_URL__ from the manifest in %s mode",
+    (mode) => {
+      const cfg = (
+        viteConfig as unknown as (env: { mode: string }) => {
+          define: Record<string, string>;
+        }
+      )({ mode });
+      expect(cfg.define.__REPO_URL__).toBe(JSON.stringify(repoUrl));
+    },
+  );
+
+  it.each([
+    "git+https://github.com/a/b.git",
+    "https://github.com/a/b/",
+    { url: "git+https://github.com/a/b.git" },
+  ])("normalises %j", (input) => {
+    expect(normalizeRepoUrl(input)).toBe("https://github.com/a/b");
   });
 });
