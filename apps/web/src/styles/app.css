@@ -138,6 +138,10 @@ select {
 .result {
   display: grid;
   gap: var(--spacing-1);
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 .formula {

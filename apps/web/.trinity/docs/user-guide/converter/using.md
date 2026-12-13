@@ -1,5 +1,5 @@
 # Using the converter
 
-Type a value, pick a source and target unit, and the result updates as you type. The swap button exchanges the units. Mismatched units or a non-number show an error under the form. The address bar keeps `?value=…&from=…&to=…`, so a link reproduces the conversion; unit names in links must be canonical symbols such as `km`.
+Type a value (a plain decimal number), pick a source and target unit, and the result updates as you type. The swap button exchanges the units. The page converts length, mass, temperature, volume and speed. Mismatched units or an invalid value show an error under the form and the Result box disappears until the input is valid again. The address bar keeps `?value=…&from=…&to=…`, so a link reproduces the conversion; unit names in links must be canonical symbols such as `km`.
 
 The page, and the Chrome popup, reopen on the units you used last. A link that names units (`?from=…` or `?to=…`) always wins over that memory.

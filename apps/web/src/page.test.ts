@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import indexHtml from "../index.html?raw";
 import packageJson from "../package.json?raw";
+import manifestJson from "../public/manifest.json?raw";
 import config from "../vite.config.js";
 
 const sources = import.meta.glob<string>(["./**/*.ts", "!./**/*.test.ts"], {
@@ -28,6 +29,26 @@ describe("index.html", () => {
     expect(page.querySelectorAll("h1")).toHaveLength(1);
     expect(page.querySelectorAll("main")).toHaveLength(1);
     expect(page.querySelectorAll("main form")).toHaveLength(1);
+  });
+
+  it("describes all five dimensions in the meta and manifest descriptions", () => {
+    const meta =
+      page.querySelector('meta[name="description"]')?.getAttribute("content") ??
+      "";
+    const manifest = (JSON.parse(manifestJson) as { description: string })
+      .description;
+    for (const word of ["length", "mass", "temperature", "volume", "speed"]) {
+      expect(meta).toContain(word);
+      expect(manifest).toContain(word);
+    }
+    expect(manifest.length).toBeLessThanOrEqual(132);
+  });
+
+  it("hides the Result box with display:none when it has the hidden attribute", () => {
+    // happy-dom does not evaluate stylesheets, so pin the rule in the source:
+    // `.result` is display:grid, which would otherwise defeat `hidden`.
+    const rule = /\.result\s*\{[^}]*&\[hidden\]\s*\{\s*display:\s*none;/;
+    expect(css("app")).toMatch(rule);
   });
 
   it("labels every input and select", () => {
