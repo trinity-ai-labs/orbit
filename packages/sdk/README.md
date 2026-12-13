@@ -6,9 +6,11 @@ Unit conversion for TypeScript and JavaScript. Length, mass, temperature, volume
 
 Not published to npm yet. Clone the repository, run `pnpm install`, then `pnpm --filter @orbit/sdk build`.
 
-## `convert(value, from, to)`
+## `convert(value, from, to, options?)`
 
-Converts a number between two units of the same dimension. Units are matched exactly, by symbol or by alias.
+Converts a number between two units of the same dimension. Symbols and aliases shorter than 4 characters match exactly; aliases of 4 or more characters match case-insensitively. `convert` throws `InvalidValueError` when the value is not a finite number.
+
+`options.precision` rounds the result to an integer 0 to 100 decimal places, half away from zero; any other value throws `RangeError`.
 
 ```ts
 import { convert } from "@orbit/sdk";
@@ -16,6 +18,7 @@ import { convert } from "@orbit/sdk";
 convert(1, "mi", "km"); // 1.609344
 convert(1000, "g", "kg"); // 1
 convert(2, "miles", "km"); // 3.218688
+convert(1, "mi", "km", { precision: 2 }); // 1.61
 convert(100, "c", "f"); // 212
 convert(0, "K", "°C"); // -273.15
 ```
@@ -103,6 +106,32 @@ try {
 }
 ```
 
+### `InvalidValueError`
+
+Thrown when the value passed to `convert` is not a number or is not finite. `input` holds the offending value; the message is `Invalid value "<input>": expected a decimal number`.
+
+```ts
+import { convert, InvalidValueError } from "@orbit/sdk";
+
+try {
+  convert(Number.NaN, "m", "km");
+} catch (error) {
+  if (error instanceof InvalidValueError) {
+    console.error(error.input);
+  }
+}
+```
+
+## `parseDecimal(input)`
+
+Parses a string into a number; a finite number is returned unchanged. Surrounding whitespace is trimmed, and a sign, fraction and exponent are accepted. Hex, binary, `Infinity`, `NaN` and the empty string are rejected with `InvalidValueError`.
+
+```ts
+import { parseDecimal } from "@orbit/sdk";
+
+parseDecimal(" -1.5e3 "); // -1500
+```
+
 ## Types
 
 ```ts
@@ -115,7 +144,7 @@ interface UnitInfo {
   name: string;
   dimension: Dimension;
   factor: number; // exact factor to the base unit (metre, kilogram or litre, metre per second for speed; one degree for temperature)
-  offset: number; // added before scaling; 0 for length and mass
+  offset: number; // added before scaling; 0 except for temperature
   aliases: readonly string[];
 }
 ```

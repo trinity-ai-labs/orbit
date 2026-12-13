@@ -1,10 +1,10 @@
 # @orbit/cli
 
-The `orbit` command: converts length, mass, temperature and volume units from the terminal using `@orbit/sdk`. Published to npm as `@orbit/cli`; the binary is `dist/bin.js`.
+The `orbit` command: converts length, mass, temperature, volume and speed units from the terminal using `@orbit/sdk`. Published to npm as `@orbit/cli`; the binary is `dist/bin.js`.
 
 ## Rules for every change
 
-- Conversion output on stdout is a bare number; see [Output and exit codes](rules/output-contract.md).
+- Conversion output on stdout is a bare number only without `--json` and without `--places`; see [Output and exit codes](rules/output-contract.md).
 
 ## Commands
 
