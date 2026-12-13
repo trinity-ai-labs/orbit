@@ -7,7 +7,7 @@ export {
   InvalidValueError,
   parseDecimal,
 } from "@orbit/core";
-export type { Dimension, UnitInfo } from "@orbit/core";
+export type { ConvertOptions, Dimension, UnitInfo } from "@orbit/core";
 
 import { listUnits } from "@orbit/core";
 import type { Dimension } from "@orbit/core";

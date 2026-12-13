@@ -67,7 +67,7 @@ Examples:
 Exit codes:
   0  success
   1  usage error
-  2  conversion error (unknown unit, incompatible dimensions, or a value below absolute zero)
+  2  conversion error (unknown unit, incompatible dimensions, a value below absolute zero, or a result too large to represent)
 `;
 
 class UsageError extends Error {

@@ -62,7 +62,12 @@ speed
 ## SDK examples
 
 ```ts
-import { convert, listUnits, InvalidValueError } from "@orbit/sdk";
+import {
+  convert,
+  listUnits,
+  parseDecimal,
+  InvalidValueError,
+} from "@orbit/sdk";
 
 convert(1, "mi", "in"); // 63360
 
@@ -77,7 +82,7 @@ listUnits("speed");
 // ]
 
 try {
-  convert("1,5", "mi", "in");
+  parseDecimal("1,5");
 } catch (e) {
   if (e instanceof InvalidValueError) {
     console.log(e.message); // Invalid value "1,5": expected a decimal number

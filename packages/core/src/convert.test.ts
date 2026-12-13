@@ -50,31 +50,6 @@ describe("speed", () => {
 });
 
 describe("golden conversions", () => {
-  it.each([
-    [1, "in", "m", 0.0254],
-    [1, "ft", "m", 0.3048],
-    [1, "yd", "m", 0.9144],
-    [1, "mi", "m", 1609.344],
-    [1, "nmi", "m", 1852],
-    [1, "lb", "kg", 0.45359237],
-    [1, "oz", "g", 28.349523125],
-    [1, "gr", "mg", 64.79891],
-    [1, "st", "kg", 6.35029318],
-    [1, "mi", "km", 1.609344],
-    [1, "lb", "g", 453.59237],
-    [1, "mm", "m", 0.001],
-    [1, "Mm", "m", 1e6],
-    [1, "nm", "m", 1e-9],
-    [1, "µm", "m", 1e-6],
-    [1, "cm", "m", 0.01],
-    [1, "µg", "kg", 1e-9],
-    [1, "mg", "kg", 1e-6],
-    [1, "Mg", "kg", 1000],
-    [1, "t", "kg", 1000],
-  ])("%d %s -> %s = %d", (v, from, to, expected) => {
-    close(convert(v, from, to), expected);
-  });
-
   it("converts 5 km to 3.10686 mi (6 significant digits)", () => {
     expect(convert(5, "km", "mi")).toBeCloseTo(3.10686, 5);
   });
@@ -137,13 +112,33 @@ describe("exact documented pairs", () => {
     [1, "kn", "km/h", 1.852],
     [100, "c", "f", 212],
     [0, "k", "c", -273.15],
+    [1, "in", "m", 0.0254],
+    [1, "ft", "m", 0.3048],
+    [1, "yd", "m", 0.9144],
+    [1, "mi", "m", 1609.344],
+    [1, "nmi", "m", 1852],
+    [1, "lb", "kg", 0.45359237],
+    [1, "oz", "g", 28.349523125],
+    [1, "gr", "mg", 64.79891],
+    [1, "st", "kg", 6.35029318],
+    [1, "lb", "g", 453.59237],
+    [1, "mm", "m", 0.001],
+    [1, "Mm", "m", 1e6],
+    [1, "nm", "m", 1e-9],
+    [1, "µm", "m", 1e-6],
+    [1, "cm", "m", 0.01],
+    [1, "µg", "kg", 1e-9],
+    [1, "mg", "kg", 1e-6],
+    [1, "Mg", "kg", 1000],
+    [1, "t", "kg", 1000],
   ])("%s %s -> %s is exactly %s", (v, from, to, expected) => {
     expect(convert(v, from, to)).toBe(expected);
   });
 
   it("stays finite when the intermediate product would overflow", () => {
-    expect(Number.isFinite(convert(1e308, "in", "m"))).toBe(true);
-    expect(convert(1e308, "in", "m") / 2.54e306).toBeCloseTo(1, 12);
+    expect(convert(1e308, "in", "m")).toBe(2.5400000000000002e306);
+    expect(convert(1e308, "lb", "kg")).toBe(4.5359237e307);
+    expect(convert(1e308, "mL", "L")).toBe(1e305);
   });
 });
 
