@@ -135,7 +135,11 @@ parseDecimal(" -1.5e3 "); // -1500
 ## Types
 
 ```ts
-import type { Dimension, UnitInfo } from "@orbit/sdk";
+import type { ConvertOptions, Dimension, UnitInfo } from "@orbit/sdk";
+
+interface ConvertOptions {
+  precision?: number; // decimal places to round to (integer 0-100), half away from zero
+}
 
 type Dimension = "length" | "mass" | "temperature" | "volume" | "speed";
 
