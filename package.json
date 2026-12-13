@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trinity-ai-labs/orbit.git"
+  },
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "engines": {

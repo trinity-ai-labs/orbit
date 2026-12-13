@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LorenzoWynberg/orbit.git",
+    "url": "git+https://github.com/trinity-ai-labs/orbit.git",
     "directory": "packages/sdk"
   },
   "main": "./dist/index.cjs",
@@ -30,13 +30,13 @@
     "dist"
   ],
   "publishConfig": {
-    "registry": "http://localhost:4873",
     "access": "public"
   },
   "scripts": {
     "build": "tsup",
     "prepack": "pnpm build",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. packages/sdk/",
     "pack:check": "node scripts/pack-check.mjs"
   },
   "devDependencies": {
