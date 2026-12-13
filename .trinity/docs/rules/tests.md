@@ -8,4 +8,4 @@ A test command runs against the services the build declares in `.trinity/structu
 
 | area | must be right | test type | checked by hand | probe tool |
 | --- | --- | --- | --- | --- |
-| core conversion | documented exact pairs convert exactly (length, mass, volume, temperature, speed) | unit: Vitest table over pairs asserting toBe | no | pnpm exec vitest run packages/core |
+| core conversion | documented exact pairs convert exactly (length, mass, volume, temperature, speed); length, mass and volume convert through reduced integer ratios, so integer inputs land on the nearest double, and a huge finite input that overflows `value * n` still converts | unit: Vitest table over pairs asserting toBe, plus an overflow case | no | pnpm exec vitest run packages/core |
