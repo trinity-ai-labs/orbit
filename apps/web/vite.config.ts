@@ -1,6 +1,12 @@
 import { defineConfig } from "vite";
+import pkg from "./package.json" with { type: "json" };
+import { normalizeRepoUrl } from "./src/repo-url.js";
 
-// The Runner assigns the dev port through PORT. Bind to it and fail loudly if
+const define = {
+  __REPO_URL__: JSON.stringify(normalizeRepoUrl(pkg.repository)),
+};
+
+// The dev port comes from PORT. Bind to it and fail loudly if
 // it is taken, rather than hopping to another port nobody can reach.
 const parsed = Number.parseInt(process.env.PORT ?? "", 10);
 const port = Number.isInteger(parsed) && parsed > 0 ? parsed : 5173;
@@ -17,12 +23,14 @@ export default defineConfig(({ mode }) =>
           emptyOutDir: true,
           modulePreload: false,
         },
+        define,
         server: serverOpts,
         preview: serverOpts,
       }
     : {
         base: "/orbit/",
         build: { modulePreload: false },
+        define,
         server: serverOpts,
         preview: serverOpts,
       },

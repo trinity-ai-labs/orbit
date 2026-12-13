@@ -9,3 +9,4 @@ A test command runs against the services the build declares in `.trinity/structu
 | area | must be right | test type | checked by hand | probe tool |
 | --- | --- | --- | --- | --- |
 | core conversion | documented exact pairs convert exactly (length, mass, volume, temperature, speed); length, mass and volume convert through reduced integer ratios, so integer inputs land on the nearest double, and a huge finite input that overflows `value * n` still converts | unit: Vitest table over pairs asserting toBe, plus an overflow case | no | pnpm exec vitest run packages/core |
+| web footer | link hrefs derive from the manifest repository; link set and nav label | vitest + happy-dom unit (apps/web/src/footer.test.ts) | layout, wrap at 390px, centred row, dark mode, Tab focus ring | pnpm vitest run apps/web/src/footer.test.ts |
