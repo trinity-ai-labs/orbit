@@ -39,6 +39,11 @@
         "type": "CLI",
         "label": "npm"
       }
-    ]
+    ],
+    "run": {
+      "requires": [],
+      "tasks": [],
+      "processes": []
+    }
   }
 }

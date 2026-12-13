@@ -53,6 +53,11 @@
     ],
     "embeds": [
       "packages/core"
-    ]
+    ],
+    "run": {
+      "requires": [],
+      "tasks": [],
+      "processes": []
+    }
   }
 }
