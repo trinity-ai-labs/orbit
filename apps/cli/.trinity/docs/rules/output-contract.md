@@ -2,7 +2,7 @@
 
 Shape: [Argument handling](../tech-guide/cli/arguments.md)
 
-- A successful conversion writes only the bare number and a newline to stdout. No colour, label or unit is ever added to it.
+- Without `--json` and without `--places`, a successful conversion writes only the bare number and a newline to stdout. No colour, label or unit is ever added to it. With `--json` stdout is the JSON object below; with `--places` it is the zero-padded decimal string.
 - With `--json`, a conversion writes one line `{"value":…,"from":…,"to":…,"result":…}` to stdout, and every error writes `{"error":"<message>"}` (usage errors append the `Run "orbit --help"` hint to the message) to stderr, uncoloured. Exit codes are unchanged. `--json` after a `--` terminator is not recognised. A malformed `--json=1` is rejected by argument parsing and reported as plain text (exit 1).
 - With `--places`, output is `toFixed` of the result, so a result with magnitude >= 1e21 prints in exponent form (`1e+22`), matching the web app; `--json` carries the same string in `formatted`. A non-finite result (e.g. Infinity) still exits 2.
 - Colour applies only to `--list` dimension headings (stdout) and error messages (stderr), and only when that stream is a TTY and `NO_COLOR` is empty.

@@ -144,7 +144,7 @@ interface UnitInfo {
   name: string;
   dimension: Dimension;
   factor: number; // exact factor to the base unit (metre, kilogram or litre, metre per second for speed; one degree for temperature)
-  offset: number; // added before scaling; 0 for length and mass
+  offset: number; // added before scaling; 0 except for temperature
   aliases: readonly string[];
 }
 ```
