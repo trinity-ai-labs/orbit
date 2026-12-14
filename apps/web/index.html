@@ -81,11 +81,17 @@
           <output
             id="result"
             name="result"
+            aria-live="off"
             for="value from to precision"
-            aria-live="polite"
           ></output>
           <p id="formula" class="formula" hidden></p>
         </div>
+        <p
+          id="result-announce"
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+        ></p>
       </form>
     </main>
     <script type="module" src="/src/main.ts"></script>

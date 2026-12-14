@@ -87,9 +87,10 @@ describe("index.html", () => {
   });
 
   it("announces the result politely and names the swap button", () => {
-    expect(page.querySelector("output")?.getAttribute("aria-live")).toBe(
-      "polite",
-    );
+    expect(
+      page.getElementById("result-announce")?.getAttribute("aria-live"),
+    ).toBe("polite");
+    expect(page.querySelector("output")?.getAttribute("aria-live")).toBe("off");
     expect(page.getElementById("swap")?.getAttribute("aria-label")).toBe(
       "Swap units",
     );
