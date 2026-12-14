@@ -8,6 +8,7 @@ const GOOD = [
   "https://github.com/o/r/",
   "git+https://github.com/o/r.git",
   "git+ssh://git@github.com/o/r.git",
+  "git@github.com:o/r",
   "git@github.com:o/r.git",
   "github:o/r",
   "o/r",
@@ -18,8 +19,11 @@ const BAD = [
   "http://github.com/o/r",
   "https://gitlab.com/o/r",
   "https://github.com/o",
+  "https://github.com/o/r/extra",
   "https://github.com/o/r/tree/main",
+  'github:o/r"><script>',
   'github:o/r"x',
+  "o/r x",
   "o/r<script>",
 ];
 const message = (v: unknown): string =>
