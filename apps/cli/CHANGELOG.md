@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1 - 2026-12-13
+
+### Highlights
+
+**Better screen reader feedback.** On the website and in the Chrome extension, each conversion is now announced as "Result:" followed by the value from a dedicated status region. The announcement is cleared whenever an error replaces the result.
+
+**Consistent share previews.** On the GitHub Pages site, the link-preview title now matches the page title and names all five unit types: _orbit — length, mass, temperature, volume & speed converter_. The extension popup's title comes from the same source.
+
+**Safer site builds.** The web build now checks the project's repository setting and stops with a clear explanation if it isn't a valid GitHub repository. Broken footer, canonical or license links can no longer ship. Values filled into the page head are escaped for where they appear.
+
+### Behind the scenes
+
+New tests check that the README's CLI and SDK examples match what the tools actually print. Another test makes sure the converter's empty result area stays hidden after stylesheet edits. The npm packages have no user-facing changes in this release.
+
 ## 0.4.0 - 2026-12-13
 
 ### Highlights
