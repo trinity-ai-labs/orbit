@@ -42,41 +42,58 @@ export const ALIASES: Readonly<Record<string, readonly string[]>> = {
   kn: ["kt", "knot", "knots"],
 };
 
-type Row = [symbol: string, name: string, factor: number];
+/**
+ * Exact rational description of a length, mass or volume unit: one unit is
+ * `num / den` of the dimension's base unit. Both are integers. Internal: not
+ * part of the public API.
+ */
+export interface RatioScale {
+  num: number;
+  den: number;
+}
+
+type Row = [symbol: string, name: string, scale: RatioScale];
+
+const r = (num: number, den: number): RatioScale => ({ num, den });
 
 const LENGTH: Row[] = [
-  ["nm", "nanometre", 1e-9],
-  ["µm", "micrometre", 1e-6],
-  ["mm", "millimetre", 0.001],
-  ["cm", "centimetre", 0.01],
-  ["m", "metre", 1],
-  ["km", "kilometre", 1000],
-  ["Mm", "megametre", 1e6],
-  ["in", "inch", 0.0254],
-  ["ft", "foot", 0.3048],
-  ["yd", "yard", 0.9144],
-  ["mi", "mile", 1609.344],
-  ["nmi", "nautical mile", 1852],
+  ["nm", "nanometre", r(1, 1000000000)],
+  ["µm", "micrometre", r(1, 1000000)],
+  ["mm", "millimetre", r(1, 1000)],
+  ["cm", "centimetre", r(1, 100)],
+  ["m", "metre", r(1, 1)],
+  ["km", "kilometre", r(1000, 1)],
+  ["Mm", "megametre", r(1000000, 1)],
+  ["in", "inch", r(254, 10000)],
+  ["ft", "foot", r(3048, 10000)],
+  ["yd", "yard", r(9144, 10000)],
+  ["mi", "mile", r(1609344, 1000)],
+  ["nmi", "nautical mile", r(1852, 1)],
 ];
 
 const MASS: Row[] = [
-  ["µg", "microgram", 1e-9],
-  ["mg", "milligram", 1e-6],
-  ["g", "gram", 0.001],
-  ["kg", "kilogram", 1],
-  ["Mg", "megagram", 1000],
-  ["t", "tonne", 1000],
-  ["gr", "grain", 0.00006479891],
-  ["oz", "ounce", 0.028349523125],
-  ["lb", "pound", 0.45359237],
-  ["st", "stone", 6.35029318],
+  ["µg", "microgram", r(1, 1000000000)],
+  ["mg", "milligram", r(1, 1000000)],
+  ["g", "gram", r(1, 1000)],
+  ["kg", "kilogram", r(1, 1)],
+  ["Mg", "megagram", r(1000, 1)],
+  ["t", "tonne", r(1000, 1)],
+  ["gr", "grain", r(6479891, 100000000000)],
+  ["oz", "ounce", r(28349523125, 1000000000000)],
+  ["lb", "pound", r(45359237, 100000000)],
+  ["st", "stone", r(635029318, 100000000)],
 ];
 
 const VOLUME: Row[] = [
-  ["L", "litre", 1],
-  ["mL", "millilitre", 0.001],
-  ["gal", "US gallon", 3.785411784],
+  ["L", "litre", r(1, 1)],
+  ["mL", "millilitre", r(1, 1000)],
+  ["gal", "US gallon", r(3785411784, 1000000000)],
 ];
+
+/** Length, mass and volume scales by unit symbol. Internal: not part of the public API. */
+export const RATIO_SCALES: ReadonlyMap<string, RatioScale> = new Map(
+  [...LENGTH, ...MASS, ...VOLUME].map(([symbol, , scale]) => [symbol, scale]),
+);
 
 /**
  * Exact integer description of a temperature scale, kept out of `UnitInfo`:
@@ -130,11 +147,11 @@ export const SPEED_SCALES: ReadonlyMap<string, SpeedScale> = new Map(
 );
 
 function build(dimension: Dimension, rows: Row[]): UnitInfo[] {
-  return rows.map(([symbol, name, factor]) => ({
+  return rows.map(([symbol, name, { num, den }]) => ({
     symbol,
     name,
     dimension,
-    factor,
+    factor: num / den,
     offset: 0,
     aliases: ALIASES[symbol] ?? [],
   }));

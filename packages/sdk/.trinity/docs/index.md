@@ -1,6 +1,6 @@
 # @orbit/sdk
 
-Unit conversion (length and mass) for TypeScript and JavaScript, published to npm as a library with ESM, CJS and type output.
+Unit conversion (length, mass, temperature, volume and speed) for TypeScript and JavaScript, published to npm as a library with ESM, CJS and type output.
 
 ## Commands
 

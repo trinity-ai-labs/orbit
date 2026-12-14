@@ -1,7 +1,10 @@
 import {
+  BelowAbsoluteZeroError,
   convert,
   IncompatibleDimensionError,
+  InvalidValueError,
   listUnits,
+  parseDecimal,
   UnknownUnitError,
   type UnitInfo,
 } from "@orbit/core";
@@ -10,8 +13,14 @@ import { readUnits, writeUnits } from "./unit-memory.js";
 
 const DEFAULTS = { value: "1", from: "km", to: "mi" } as const;
 const ERROR_ID = "converter-error";
-/** The dimensions this page offers; core's others (temperature, volume) are not shown yet. */
-const WEB_DIMENSIONS = ["length", "mass"] as const;
+/** The dimensions this page offers: every dimension core converts. */
+const WEB_DIMENSIONS = [
+  "length",
+  "mass",
+  "temperature",
+  "volume",
+  "speed",
+] as const;
 
 function webUnits(): UnitInfo[] {
   return WEB_DIMENSIONS.flatMap((dimension) => listUnits(dimension));
@@ -49,6 +58,7 @@ export function mountConverter(doc: Document): void {
   const message = required<HTMLElement>(doc, ERROR_ID);
   const output = required<HTMLOutputElement>(doc, "result");
   const formula = required<HTMLElement>(doc, "formula");
+  const resultBox = output.closest<HTMLElement>(".result") ?? output;
   const fields = [valueInput, fromSelect, toSelect];
 
   populate(doc, fromSelect);
@@ -74,9 +84,15 @@ export function mountConverter(doc: Document): void {
     formula.hidden = true;
   }
 
-  function fail(text: string, culprits: HTMLElement[]): void {
+  function hideResult(): void {
     output.textContent = "";
+    output.hidden = true;
+    resultBox.hidden = true;
     hideFormula();
+  }
+
+  function fail(text: string, culprits: HTMLElement[]): void {
+    hideResult();
     for (const field of culprits) {
       field.setAttribute("aria-invalid", "true");
       field.setAttribute("aria-describedby", ERROR_ID);
@@ -89,14 +105,18 @@ export function mountConverter(doc: Document): void {
     clearErrors();
     const raw = valueInput.value.trim();
     if (raw === "") {
-      output.textContent = "";
-      hideFormula();
+      hideResult();
       return;
     }
-    const n = Number(raw);
-    if (!Number.isFinite(n)) {
-      fail("Enter a number", [valueInput]);
-      return;
+    let n: number;
+    try {
+      n = parseDecimal(raw);
+    } catch (error) {
+      if (error instanceof InvalidValueError) {
+        fail(error.message, [valueInput]);
+        return;
+      }
+      throw error;
     }
     try {
       const places = readPrecision();
@@ -110,6 +130,8 @@ export function mountConverter(doc: Document): void {
         fail("Result is too large to represent", [valueInput]);
         return;
       }
+      resultBox.hidden = false;
+      output.hidden = false;
       output.textContent =
         places === undefined
           ? formatResult(converted)
@@ -121,6 +143,10 @@ export function mountConverter(doc: Document): void {
     } catch (error) {
       if (error instanceof IncompatibleDimensionError) {
         fail(error.message, [fromSelect, toSelect]);
+      } else if (error instanceof BelowAbsoluteZeroError) {
+        fail(error.message, [valueInput, fromSelect]);
+      } else if (error instanceof InvalidValueError) {
+        fail(error.message, [valueInput]);
       } else if (error instanceof UnknownUnitError) {
         fail(error.message, [
           error.unit === fromSelect.value ? fromSelect : toSelect,

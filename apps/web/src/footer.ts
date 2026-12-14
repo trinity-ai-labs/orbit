@@ -19,36 +19,25 @@ export function mountFooter(
   p.append(span);
   footer.append(p);
   if (mode !== "extension") {
-    const cliP = doc.createElement("p");
-    const a = doc.createElement("a");
-    a.href = "https://www.npmjs.com/package/@orbit/cli";
-    a.textContent = "CLI on npm";
-    cliP.append(a);
-    footer.append(cliP);
-    const srcP = doc.createElement("p");
-    const src = doc.createElement("a");
-    src.href = "https://github.com/LorenzoWynberg/orbit";
-    src.textContent = "Source on GitHub";
-    srcP.append(src);
-    footer.append(srcP);
-    const issuesP = doc.createElement("p");
-    const issues = doc.createElement("a");
-    issues.href = "https://github.com/LorenzoWynberg/orbit/issues";
-    issues.textContent = "Report an issue";
-    issuesP.append(issues);
-    footer.append(issuesP);
-    const changelogP = doc.createElement("p");
-    const changelog = doc.createElement("a");
-    changelog.href = "https://github.com/LorenzoWynberg/orbit/releases";
-    changelog.textContent = "Changelog";
-    changelogP.append(changelog);
-    footer.append(changelogP);
-    const docsP = doc.createElement("p");
-    const docs = doc.createElement("a");
-    docs.href = "https://github.com/LorenzoWynberg/orbit#readme";
-    docs.textContent = "Docs";
-    docsP.append(docs);
-    footer.append(docsP);
+    const nav = doc.createElement("nav");
+    nav.setAttribute("aria-label", "Project links");
+    const ul = doc.createElement("ul");
+    const links: [string, string][] = [
+      ["Source", __REPO_URL__],
+      ["Report an issue", `${__REPO_URL__}/issues`],
+      ["Changelog", `${__REPO_URL__}/blob/main/apps/web/CHANGELOG.md`],
+      ["Docs", `${__REPO_URL__}#readme`],
+    ];
+    for (const [text, href] of links) {
+      const li = doc.createElement("li");
+      const a = doc.createElement("a");
+      a.href = href;
+      a.textContent = text;
+      li.append(a);
+      ul.append(li);
+    }
+    nav.append(ul);
+    footer.append(nav);
   }
   doc.body.append(footer);
 }

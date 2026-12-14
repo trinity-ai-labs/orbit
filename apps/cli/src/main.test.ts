@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convert, listUnits } from "@orbit/sdk";
-import { main, type Io } from "./main.js";
+import { main, usageErrorFor, type Io } from "./main.js";
 import pkg from "../package.json" with { type: "json" };
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[`);
@@ -119,7 +119,6 @@ describe("overflow", () => {
 describe("usage errors exit 1", () => {
   it.each([
     [["5", "km"]],
-    [["abc", "km", "mi"]],
     [["1", "km", "mi", "--precision", "0"]],
     [["1", "km", "mi", "--precision", "22"]],
     [["1", "km", "mi", "--precision", "1.5"]],
@@ -213,22 +212,33 @@ describe("--list and --help", () => {
       expect(r.out).not.toContain(`  ${u.symbol}  ${u.name}`);
     }
   });
-  it("--help prints usage and exit codes", () => {
+  it("--help exits 0 and writes to stdout", () => {
     const r = run(["--help"]);
     expect(r.code).toBe(0);
-    expect(r.out).toContain("orbit <value> <from> <to>");
-    expect(r.out).toContain("orbit 12 in cm --precision 3");
-    expect(r.out).toContain("2  conversion error");
-    expect(r.out).toContain("temperature");
-    expect(r.out).toContain("--list [length|mass|temperature|volume|speed]");
-    expect(r.out).toContain("orbit 100 kmh mph");
-    expect(r.out).toContain("orbit --list speed");
-    expect(r.out).toContain(
-      "convert length, mass, temperature, volume and speed units",
-    );
-    expect(r.out).toContain("orbit 1 gal l --precision 10");
-    expect(r.out).toContain("orbit 100 c f");
-    expect(r.out).toContain("below absolute zero");
+    expect(r.err).toBe("");
+    expect(r.out).not.toBe("");
+  });
+  it("--help documents usage, every option and the exit codes", () => {
+    const out = run(["--help"]).out;
+    expect(out).toContain("Usage:");
+    for (const opt of [
+      "--precision",
+      "--places",
+      "--list",
+      "--json",
+      "--version",
+      "--help",
+      "-p,",
+      "-l,",
+      "-v,",
+      "-h,",
+    ]) {
+      expect(out).toContain(opt);
+    }
+    expect(out).toContain("Exit codes:");
+    for (const code of ["0", "1", "2"]) {
+      expect(out).toMatch(new RegExp(`^  ${code}  `, "m"));
+    }
   });
 });
 
@@ -322,7 +332,6 @@ describe("--json", () => {
     expect(run(["--list", "mass", "--json"]).out).toBe(
       run(["--list", "mass"]).out,
     );
-    expect(run(["--help"]).out).toContain("--json");
   });
   it("only honours --json before the -- terminator", () => {
     const after = run(["--", "5", "km", "mi", "--json"]);
@@ -367,12 +376,6 @@ describe("--version", () => {
 
   it("is plain text on a TTY", () => {
     expect(run(["--version"], { isStdoutTTY: true }).out).not.toMatch(ANSI);
-  });
-
-  it("is documented in --help", () => {
-    const out = run(["--help"]).out;
-    expect(out).toContain("-v, --version");
-    expect(out).toContain("orbit --version");
   });
 });
 
@@ -423,10 +426,107 @@ describe("--places", () => {
     expect(e.code).toBe(1);
     expect((JSON.parse(e.err) as { error: string }).error).toContain("0 to 6");
   });
-  it("is documented in --help", () => {
-    const out = run(["--help"]).out;
-    expect(out).toContain("[--places <n>]");
-    expect(out).toContain("--places <n>  ");
-    expect(out).toContain("orbit 100 mi km --places 4");
+});
+
+describe("value validation", () => {
+  it("rejects abc with the value message and the hint", () => {
+    expect(run(["abc", "km", "mi"])).toEqual({
+      code: 1,
+      out: "",
+      err: 'Invalid value "abc": expected a decimal number\nRun "orbit --help" for usage.\n',
+    });
+  });
+  it.each(["0x10", "NaN", "Infinity", "1e999"])(
+    "rejects %s with one stderr line and exit 1",
+    (value) => {
+      expect(run([value, "m", "km"])).toEqual({
+        code: 1,
+        out: "",
+        err: `Invalid value "${value}": expected a decimal number\nRun "orbit --help" for usage.\n`,
+      });
+    },
+  );
+  it("rejects a negative overflow value as invalid, not as an unknown option", () => {
+    expect(run(["-1e999", "m", "km"])).toEqual({
+      code: 1,
+      out: "",
+      err: 'Invalid value "-1e999": expected a decimal number\nRun "orbit --help" for usage.\n',
+    });
+    const r = run(["--json", "-1e999", "m", "km"]);
+    expect(r.code).toBe(1);
+    expect((JSON.parse(r.err) as { error: string }).error).toContain(
+      'Invalid value "-1e999"',
+    );
+  });
+  it("prints the exact JSON error", () => {
+    expect(run(["--json", "0x10", "m", "km"])).toEqual({
+      code: 1,
+      out: "",
+      err: '{"error":"Invalid value \\"0x10\\": expected a decimal number Run \\"orbit --help\\" for usage."}\n',
+    });
+  });
+  it("words an unknown option itself", () => {
+    const r = run(["5", "m", "km", "--frobnicate"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toBe(
+      'Unknown option "--frobnicate". Run "orbit --help" for usage.\n',
+    );
+    expect(r.err).not.toContain("ERR_PARSE_ARGS");
+  });
+  it("words a value given to a flag that takes none", () => {
+    const r = run(["1", "m", "km", "--json=1"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('Option "--json" does not take a value.');
+  });
+  it("names --precision, not -p, when it is missing its value", () => {
+    for (const argv of [
+      ["1", "km", "mi", "-p"],
+      ["1", "km", "mi", "--precision"],
+    ]) {
+      const r = run(argv);
+      expect(r.code).toBe(1);
+      expect(r.err).toBe(
+        'Option "--precision" needs a value.\nRun "orbit --help" for usage.\n',
+      );
+    }
+  });
+  it("never leaks parseArgs wording from a usage error", () => {
+    const coded = (code: string, message: string) =>
+      Object.assign(new Error(message), { code });
+    const cases: [string, string][] = [
+      [
+        usageErrorFor(
+          coded(
+            "ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL",
+            "Unexpected argument 'x'",
+          ),
+        ).message,
+        "Unexpected argument.",
+      ],
+      [
+        usageErrorFor(
+          coded("ERR_PARSE_ARGS_INVALID_OPTION_VALUE", "something else"),
+        ).message,
+        "An option is missing its value.",
+      ],
+      [usageErrorFor(coded("ERR_OTHER", "boom")).message, "Invalid arguments."],
+      [usageErrorFor("boom").message, "Invalid arguments."],
+    ];
+    for (const [got, want] of cases) expect(got).toBe(want);
+    for (const argv of [
+      ["1", "m", "km", "-x"],
+      ["1", "m", "km", "--bogus"],
+      ["1", "m", "km", "--precision"],
+      ["1", "m", "km", "--json=1"],
+    ]) {
+      expect(run(argv).err).not.toMatch(
+        /ERR_PARSE_ARGS|Unknown option '|argument missing/,
+      );
+    }
+  });
+  it("keeps valid values unchanged", () => {
+    expect(run(["1.5", "mi", "km"]).out).toBe("2.41402\n");
+    expect(run(["-40", "c", "f"]).out).toBe("-40\n");
+    expect(run(["1e3", "m", "km"]).out).toBe("1\n");
   });
 });

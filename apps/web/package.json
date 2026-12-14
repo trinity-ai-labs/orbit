@@ -2,6 +2,11 @@
   "name": "@orbit/web",
   "version": "0.6.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trinity-ai-labs/orbit.git",
+    "directory": "apps/web"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +15,8 @@
     "preview": "vite preview",
     "build:extension": "vite build --mode extension",
     "zip:extension": "node scripts/zip-extension.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. apps/web/"
   },
   "dependencies": {
     "@orbit/core": "workspace:*"
@@ -44,8 +50,9 @@
           "name": "web",
           "run": "pnpm run dev",
           "kind": "web",
+          "portVar": "PORT",
           "ready": {
-            "http": "/",
+            "http": "/orbit/",
             "timeoutSeconds": 60
           },
           "targets": [

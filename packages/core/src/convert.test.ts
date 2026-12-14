@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BelowAbsoluteZeroError,
   IncompatibleDimensionError,
+  InvalidValueError,
   UnknownUnitError,
   convert,
   listUnits,
@@ -49,31 +50,6 @@ describe("speed", () => {
 });
 
 describe("golden conversions", () => {
-  it.each([
-    [1, "in", "m", 0.0254],
-    [1, "ft", "m", 0.3048],
-    [1, "yd", "m", 0.9144],
-    [1, "mi", "m", 1609.344],
-    [1, "nmi", "m", 1852],
-    [1, "lb", "kg", 0.45359237],
-    [1, "oz", "g", 28.349523125],
-    [1, "gr", "mg", 64.79891],
-    [1, "st", "kg", 6.35029318],
-    [1, "mi", "km", 1.609344],
-    [1, "lb", "g", 453.59237],
-    [1, "mm", "m", 0.001],
-    [1, "Mm", "m", 1e6],
-    [1, "nm", "m", 1e-9],
-    [1, "µm", "m", 1e-6],
-    [1, "cm", "m", 0.01],
-    [1, "µg", "kg", 1e-9],
-    [1, "mg", "kg", 1e-6],
-    [1, "Mg", "kg", 1000],
-    [1, "t", "kg", 1000],
-  ])("%d %s -> %s = %d", (v, from, to, expected) => {
-    close(convert(v, from, to), expected);
-  });
-
   it("converts 5 km to 3.10686 mi (6 significant digits)", () => {
     expect(convert(5, "km", "mi")).toBeCloseTo(3.10686, 5);
   });
@@ -117,19 +93,66 @@ describe("round trip", () => {
   });
 });
 
-describe("length and mass keep the factor formula", () => {
-  it("matches (value * from.factor) / to.factor bit for bit", () => {
-    const values = [0, 1, -1, 5, 1e-6, 1e9];
-    for (const dimension of ["length", "mass"] as const)
-      for (const a of listUnits(dimension))
-        for (const b of listUnits(dimension))
-          for (const v of values) {
-            const expected =
-              a.symbol === b.symbol ? v : (v * a.factor) / b.factor;
-            expect(Object.is(convert(v, a.symbol, b.symbol), expected)).toBe(
-              true,
-            );
-          }
+describe("overflow fallback", () => {
+  it.each([
+    [1e308, "in", "m", 2.5400000000000002e306],
+    [-1e308, "in", "m", -2.5400000000000002e306],
+    [1e308, "lb", "kg", 4.5359237e307],
+    [-1e308, "lb", "kg", -4.5359237e307],
+  ])("keeps %j %s -> %s finite", (value, from, to, expected) => {
+    expect(convert(value, from, to)).toBe(expected);
+  });
+  it("is Infinity when the result truly exceeds the range", () => {
+    expect(convert(1e308, "km", "mm")).toBe(Infinity);
+  });
+});
+
+describe("exact documented pairs", () => {
+  it.each([
+    [1, "mi", "km", 1.609344],
+    [1000, "g", "kg", 1],
+    [2, "miles", "km", 3.218688],
+    [1, "gal", "L", 3.785411784],
+    [1, "mi", "in", 63360],
+    [1, "ft", "in", 12],
+    [1, "yd", "ft", 3],
+    [1, "mi", "ft", 5280],
+    [1, "lb", "oz", 16],
+    [1, "st", "lb", 14],
+    [1, "lb", "gr", 7000],
+    [1, "gal", "mL", 3785.411784],
+    [1, "km", "m", 1000],
+    [1, "L", "mL", 1000],
+    [1, "kn", "km/h", 1.852],
+    [100, "c", "f", 212],
+    [0, "k", "c", -273.15],
+    [1, "in", "m", 0.0254],
+    [1, "ft", "m", 0.3048],
+    [1, "yd", "m", 0.9144],
+    [1, "mi", "m", 1609.344],
+    [1, "nmi", "m", 1852],
+    [1, "lb", "kg", 0.45359237],
+    [1, "oz", "g", 28.349523125],
+    [1, "gr", "mg", 64.79891],
+    [1, "st", "kg", 6.35029318],
+    [1, "lb", "g", 453.59237],
+    [1, "mm", "m", 0.001],
+    [1, "Mm", "m", 1e6],
+    [1, "nm", "m", 1e-9],
+    [1, "µm", "m", 1e-6],
+    [1, "cm", "m", 0.01],
+    [1, "µg", "kg", 1e-9],
+    [1, "mg", "kg", 1e-6],
+    [1, "Mg", "kg", 1000],
+    [1, "t", "kg", 1000],
+  ])("%s %s -> %s is exactly %s", (v, from, to, expected) => {
+    expect(convert(v, from, to)).toBe(expected);
+  });
+
+  it("stays finite when the intermediate product would overflow", () => {
+    expect(convert(1e308, "in", "m")).toBe(2.5400000000000002e306);
+    expect(convert(1e308, "lb", "kg")).toBe(4.5359237e307);
+    expect(convert(1e308, "mL", "L")).toBe(1e305);
   });
 });
 
@@ -177,11 +200,10 @@ describe("temperature", () => {
     expect(() => convert(-0.001, "k", "c")).toThrow(BelowAbsoluteZeroError);
   });
 
-  it("accepts exactly absolute zero, and passes NaN through", () => {
+  it("accepts exactly absolute zero", () => {
     expect(convert(-273.15, "c", "c")).toBe(-273.15);
     expect(convert(0, "k", "k")).toBe(0);
     expect(() => convert(-459.67, "f", "k")).not.toThrow();
-    expect(convert(NaN, "c", "f")).toBeNaN();
   });
 
   it("rejects temperature against another dimension", () => {
@@ -265,10 +287,6 @@ describe("resolution and errors", () => {
     expect(convert(1, "Miles", "km")).toBe(convert(1, "mi", "km"));
     expect(() => convert(1, "MI", "km")).toThrow(UnknownUnitError);
   });
-
-  it("passes NaN through", () => {
-    expect(convert(NaN, "m", "km")).toBeNaN();
-  });
 });
 
 describe("case-insensitive alias resolution", () => {
@@ -338,10 +356,27 @@ describe("precision", () => {
     expect(convert(1.234, "km/h", "km/h", { precision: 1 })).toBe(1.2);
   });
 
-  it("passes through huge and non-finite values", () => {
+  it("passes through huge values", () => {
     expect(convert(2 ** 53, "m", "m", { precision: 2 })).toBe(2 ** 53);
     expect(convert(1e21, "m", "m", { precision: 2 })).toBe(1e21);
-    expect(convert(Infinity, "m", "m", { precision: 2 })).toBe(Infinity);
+  });
+
+  it("rejects non-finite and non-number values", () => {
+    for (const bad of [NaN, Infinity, -Infinity, "5"]) {
+      expect(() => convert(bad as number, "m", "km")).toThrow(
+        InvalidValueError,
+      );
+    }
+    const err = (() => {
+      try {
+        convert(NaN, "m", "km");
+      } catch (e) {
+        return e as InvalidValueError;
+      }
+    })();
+    expect(err?.name).toBe("InvalidValueError");
+    expect(err?.input).toBeNaN();
+    expect(err?.message).toBe('Invalid value "NaN": expected a decimal number');
   });
 
   it("handles exponent-form values", () => {

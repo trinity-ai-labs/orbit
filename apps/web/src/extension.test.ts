@@ -47,6 +47,13 @@ describe("extension manifest", () => {
     unknown
   >;
 
+  it("describes all five dimensions", () => {
+    const description = String(manifest["description"]);
+    for (const word of ["length", "mass", "temperature", "volume", "speed"]) {
+      expect(description).toContain(word);
+    }
+  });
+
   it("is MV3 with a popup that exists in the build and no extra powers", () => {
     expect(manifest["manifest_version"]).toBe(3);
     const action = manifest["action"] as { default_popup: string };
@@ -98,6 +105,18 @@ describe("extension build", () => {
       const text = read(dist, f);
       expect(text).not.toMatch(/\beval\(|new Function\(/);
     }
+  });
+
+  it("bundles the web converter's five-dimension list", () => {
+    // Core only declares the dimension union as a type, so this ordered array
+    // literal exists in the bundle only through the page's WEB_DIMENSIONS.
+    const js = files(dist)
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => read(dist, f))
+      .join("\n");
+    expect(js).toMatch(
+      /\[\s*["'`]length["'`]\s*,\s*["'`]mass["'`]\s*,\s*["'`]temperature["'`]\s*,\s*["'`]volume["'`]\s*,\s*["'`]speed["'`]\s*\]/,
+    );
   });
 
   it("fixes the popup width in the stylesheet", () => {

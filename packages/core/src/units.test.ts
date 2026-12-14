@@ -4,6 +4,7 @@ import {
   ALIASES,
   ALIAS_INDEX_FOLDED,
   MIN_FOLDED_ALIAS_LENGTH,
+  RATIO_SCALES,
 } from "./units.js";
 
 const LENGTH = "nm µm mm cm m km Mm in ft yd mi nmi".split(" ");
@@ -122,5 +123,26 @@ describe("listUnits", () => {
       expect(unit.aliases.map((a) => a.toLowerCase())).toContain(key);
       expect(symbols.has(key)).toBe(false);
     }
+  });
+});
+
+describe("ratio scales", () => {
+  it("are integer pairs matching the listed factor", () => {
+    for (const symbol of [...LENGTH, ...MASS, ...VOLUME]) {
+      const scale = RATIO_SCALES.get(symbol);
+      expect(scale, symbol).toBeDefined();
+      expect(Number.isInteger(scale!.num), symbol).toBe(true);
+      expect(Number.isInteger(scale!.den), symbol).toBe(true);
+    }
+  });
+  it.each([
+    ["mi", 1609.344],
+    ["ft", 0.3048],
+    ["in", 0.0254],
+    ["lb", 0.45359237],
+    ["oz", 0.028349523125],
+    ["gal", 3.785411784],
+  ])("%s has the documented factor", (symbol, factor) => {
+    expect(listUnits().find((u) => u.symbol === symbol)?.factor).toBe(factor);
   });
 });

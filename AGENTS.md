@@ -14,7 +14,7 @@ Each package in this repo carries its own `AGENTS.md`, and its documentation sta
 
 # orbit
 
-A pnpm monorepo for unit conversion (length and mass). `packages/core` (`@orbit/core`) holds the units, conversion and errors; later packages build on it.
+A pnpm monorepo for unit conversion (length, mass, temperature, volume and speed). `packages/core` (`@orbit/core`) holds the units, conversion and errors; `@orbit/sdk`, `@orbit/cli` and `@orbit/web` build on it.
 
 The package manifests and `pnpm-lock.yaml` are the record of the stack.
 

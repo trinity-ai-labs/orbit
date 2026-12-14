@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const configFile = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 const originalPort = process.env.PORT;
 
-// Ports a sandboxed runner can both bind and reach; ephemeral ports may not be.
+// Ports can be both bound and reached on loopback; ephemeral ports may not be.
 const candidates = Array.from({ length: 10 }, (_, i) => 5174 + i);
 
 let vite: ViteDevServer | undefined;
