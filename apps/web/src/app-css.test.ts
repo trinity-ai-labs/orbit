@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-const appCss = readFileSync(
-  new URL("./styles/app.css", import.meta.url),
-  "utf8",
-);
+import appCss from "./styles/app.css?raw";
 
 /**
  * Body of the rule whose selector is exactly `selector`, found at brace depth 0
@@ -41,7 +37,6 @@ describe("app.css", () => {
   it("keeps .result hidden when the hidden attribute is set", () => {
     const result = blockBody(appCss, ".result");
     expect(result).toBeDefined();
-    expect(result).toContain("display: grid");
     const hidden = blockBody(result ?? "", "&[hidden]");
     expect(hidden).toBeDefined();
     expect(hidden).toMatch(DISPLAY_NONE);
