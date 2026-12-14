@@ -175,6 +175,7 @@ describe("errors", () => {
       expect(input.getAttribute("aria-invalid")).toBe("true");
       expect(input.getAttribute("aria-describedby")).toBe(message().id);
       expectResultHidden();
+      expect(document.getElementById("result-announce")?.textContent).toBe("");
 
       type("2");
       expect(input.hasAttribute("aria-invalid")).toBe(false);
@@ -182,6 +183,9 @@ describe("errors", () => {
       expect(box().hidden).toBe(false);
       expect(field("result").hidden).toBe(false);
       expect(result()).toBe("1.24274");
+      expect(document.getElementById("result-announce")?.textContent).toBe(
+        "Result: 1.24274",
+      );
     },
   );
 

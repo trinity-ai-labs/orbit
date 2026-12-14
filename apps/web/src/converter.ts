@@ -58,6 +58,7 @@ export function mountConverter(doc: Document): void {
   const message = required<HTMLElement>(doc, ERROR_ID);
   const output = required<HTMLOutputElement>(doc, "result");
   const formula = required<HTMLElement>(doc, "formula");
+  const announcer = required<HTMLElement>(doc, "result-announce");
   const resultBox = output.closest<HTMLElement>(".result") ?? output;
   const fields = [valueInput, fromSelect, toSelect];
 
@@ -86,6 +87,7 @@ export function mountConverter(doc: Document): void {
 
   function hideResult(): void {
     output.textContent = "";
+    announcer.textContent = "";
     output.hidden = true;
     resultBox.hidden = true;
     hideFormula();
@@ -136,6 +138,7 @@ export function mountConverter(doc: Document): void {
         places === undefined
           ? formatResult(converted)
           : formatFixed(converted, places);
+      announcer.textContent = `Result: ${output.textContent}`;
       const from = fromSelect.value;
       const to = toSelect.value;
       formula.textContent = `1 ${from} = ${formatFactor(convert(1, from, to))} ${to}`;
