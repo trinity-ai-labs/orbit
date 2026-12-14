@@ -1,6 +1,6 @@
 # Converter
 
-`src/converter.ts` exports `mountConverter(doc)`, which wires the form in `index.html` (ids `converter`, `value`, `from`, `to`, `swap`, `converter-error`, `result`). `src/main.ts` calls it.
+`src/converter.ts` exports `mountConverter(doc)`, which wires the form in `index.html` (ids `converter`, `value`, `from`, `to`, `swap`, `converter-error`, `result`, `result-announce`). `src/main.ts` calls it.
 
 - Unit selects are filled from `listUnits()` of `@orbit/core`, grouped by dimension in `optgroup`s. `src/converter.ts` lists every dimension core converts in `WEB_DIMENSIONS` (length, mass, temperature, volume, speed).
 - Every `input`/`change` event re-renders the result with `convert()` and formats it with `formatResult` (`src/format.ts`).
@@ -13,3 +13,4 @@
 - The swap button exchanges the two units.
 - Unit memory: `src/unit-memory.ts` keeps the last unit pair in `localStorage` under `orbit:web:units` as `{"from":"lb","to":"kg"}`. It is written on a `from`/`to` change and on swap, never on value input and never on load. No `chrome.storage` or manifest permission is used.
 - On load, a query that has `from` or `to` wins and storage is not read. Otherwise the stored pair is used only if both symbols are offered and share a dimension; anything else (missing, bad JSON, unknown or mixed units) falls back silently to `km`/`mi` with no inline error. Storage that throws on read or write is ignored.
+- Screen readers: `<output id="result">` carries no `aria-live`. A persistent `<p id="result-announce" class="sr-only" role="status" aria-live="polite">` holds `Result: <value>` after each successful conversion and is emptied on an empty value or any error.
