@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+### Highlights
+
+The web converter, which runs on GitHub Pages and as the Chrome extension popup, now offers all five dimensions that orbit's core, SDK and `orbit` CLI convert: length, mass, temperature, volume and speed.
+
+### Exact conversions
+
+Length, mass and volume units now convert by an exact ratio, so a result such as 1 mi to in is exactly 63360.
+
+### One validation rule everywhere
+
+Core now has a single rule, `parseDecimal`, which raises `InvalidValueError`, and the SDK, CLI and web page all use it.
+
+- **What is accepted:** plain decimal numbers, with an optional sign, fractional part and exponent.
+- **What is rejected:** hex (`0x10`), `NaN`, `Infinity`, values that overflow (`1e999`) and empty input.
+- **The message:** each surface uses the same wording, for example _Invalid value "1,5": expected a decimal number_.
+
+### CLI
+
+**Usage errors are reworded.** The CLI writes its own messages instead of Node's raw argument-parser text:
+
+- `Unknown option "--frobnicate"`
+- `Option "--precision" needs a value.`
+- `Option "--json" does not take a value.`
+
+**Changes worth knowing:**
+
+- A negative value that overflows, such as `-1e999`, is now reported as an invalid value rather than an unknown option.
+- Exit code 2 now also covers a result too large to represent.
+- `--help` documents both of these.
+
+### Web converter
+
+**Five dimensions.** The page and the extension popup now offer all five dimensions.
+
+**Errors stand alone.** When a conversion fails, the Result box is hidden.
+
+**Search and sharing.** The page has a fuller title and description, a canonical link, structured data, and Open Graph and Twitter card tags with a preview image.
+
+**Footer.** The footer is styled, and its Source, Report an issue, Changelog and Docs links point at the project's current repository.
+
+### Project and docs
+
+**README.** The root README now says what orbit is and links to the live demo. It adds a screenshot, instructions to install from source, and CLI and SDK examples. The CLI and SDK READMEs document speed units, the new exit-code case and the validation error, and the web README names all five dimensions.
+
+**Package manifests.** The manifests no longer point at a localhost registry or an old repository, and every package can run its own tests with `pnpm --filter <pkg> test`.
+
+**Pull request checks.** A new checks workflow runs format, lint, typecheck and tests on every pull request and on every push to `main`.
+
 ## 0.3.0 - 2026-11-22
 
 ### CLI: fixed decimal places

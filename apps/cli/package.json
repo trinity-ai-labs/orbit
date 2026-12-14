@@ -1,6 +1,6 @@
 {
   "name": "@orbit/cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Convert length, mass, temperature, volume and speed units from the command line.",
   "license": "MIT",
   "type": "module",

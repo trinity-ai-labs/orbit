@@ -1,6 +1,6 @@
 {
   "name": "@orbit/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unit conversion (length, mass, temperature, volume and speed) for TypeScript and JavaScript.",
   "license": "MIT",
   "type": "module",
