@@ -3,6 +3,7 @@ import pkg from "./package.json" with { type: "json" };
 import { normalizeRepoUrl } from "./src/repo-url.js";
 import { PAGES_BASE, resolveHead } from "./src/site-url.js";
 
+// A bad `repository` throws here, so every build fails with the reason.
 const define = {
   __REPO_URL__: JSON.stringify(normalizeRepoUrl(pkg.repository)),
 };
