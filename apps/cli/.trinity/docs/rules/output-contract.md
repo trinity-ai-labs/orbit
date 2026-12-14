@@ -8,3 +8,4 @@ Shape: [Argument handling](../tech-guide/cli/arguments.md)
 - Colour applies only to `--list` dimension headings (stdout) and error messages (stderr), and only when that stream is a TTY and `NO_COLOR` is empty.
 - Exit codes: `0` success, `1` usage error, `2` conversion error (unknown unit, incompatible dimensions, below absolute zero, or a result too large to represent).
 - `main(argv, io)` in `src/main.ts` takes injected streams and returns the exit code; only `src/bin.ts` touches `process`. Tests in `src/main.test.ts` enforce the contract.
+- An invalid number token such as `-1e999` is a usage error (exit 1) that carries the `Run "orbit --help"` hint, in plain text and in `--json`. Option names in "needs a value" and "does not take a value" messages are the long form (`--precision`), without the `<value>` placeholder.
