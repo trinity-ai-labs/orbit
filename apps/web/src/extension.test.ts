@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -146,4 +154,40 @@ describe("extension zip", () => {
       expect(names).toContain(`icons/icon-${n}.png`);
     }
   }, 120_000);
+});
+
+describe("repository validation", () => {
+  it("fails the build with the reason when the manifest repository is bad", async () => {
+    const dir = mkdtempSync(join(root, "node_modules", ".orbit-badrepo-"));
+    try {
+      mkdirSync(join(dir, "src"));
+      for (const f of ["index.html", "vite.config.ts"]) {
+        copyFileSync(join(root, f), join(dir, f));
+      }
+      for (const f of ["repo-url.ts", "site-url.ts"]) {
+        copyFileSync(join(root, "src", f), join(dir, "src", f));
+      }
+      writeFileSync(join(dir, "src", "main.ts"), "export {};\n");
+      writeFileSync(
+        join(dir, "package.json"),
+        JSON.stringify({ name: "x", repository: 'github:o/r"x' }),
+      );
+      await expect(
+        build({ root: dir, mode: "production", logLevel: "silent" }),
+      ).rejects.toThrow(/Invalid package\.json "repository" "github:o\/r\\"x"/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe("share tags", () => {
+  it("has no og tags in the extension build and equal titles in Pages", () => {
+    expect(html).not.toContain("og:");
+    const pagesHtml = read(pagesDir, "index.html");
+    const og = /property="og:title"\s+content="([^"]*)"/.exec(pagesHtml)?.[1];
+    const title = /<title>([^<]*)<\/title>/.exec(pagesHtml)?.[1];
+    expect(og).toBeDefined();
+    expect(og).toBe(title?.trim());
+  });
 });

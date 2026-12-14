@@ -6,7 +6,13 @@ import indexHtml from "../index.html?raw";
 import packageJson from "../package.json?raw";
 import manifestJson from "../public/manifest.json?raw";
 import config from "../vite.config.js";
-import { resolveHead, siteUrl } from "./site-url.js";
+import {
+  PAGE_TITLE,
+  escapeAttr,
+  escapeJsonLd,
+  resolveHead,
+  siteUrl,
+} from "./site-url.js";
 
 const sources = import.meta.glob<string>(["./**/*.ts", "!./**/*.test.ts"], {
   query: "?raw",
@@ -108,10 +114,15 @@ describe("index.html", () => {
   });
 
   it("has a 50 to 60 character title naming all five dimensions", () => {
-    expect(page.title.length).toBeGreaterThanOrEqual(50);
-    expect(page.title.length).toBeLessThanOrEqual(60);
+    const resolved = new DOMParser().parseFromString(
+      resolveHead(indexHtml, repository, "production"),
+      "text/html",
+    );
+    const title = resolved.title.trim();
+    expect(title.length).toBeGreaterThanOrEqual(50);
+    expect(title.length).toBeLessThanOrEqual(60);
     for (const word of ["length", "mass", "temperature", "volume", "speed"]) {
-      expect(page.title).toContain(word);
+      expect(title).toContain(word);
     }
   });
 
@@ -161,6 +172,41 @@ describe("index.html", () => {
     expect(
       doc.querySelector('meta[property="og:image"]')?.getAttribute("content"),
     ).toBe(`${siteUrl(repository)}og-image.png`);
+  });
+
+  it("keeps og:title equal to the page title, from one source", () => {
+    const doc = new DOMParser().parseFromString(
+      resolveHead(indexHtml, repository, "production"),
+      "text/html",
+    );
+    const og =
+      doc.querySelector('meta[property="og:title"]')?.getAttribute("content") ??
+      "";
+    expect(og).toBe(doc.title.trim());
+    expect(og).toBe(PAGE_TITLE);
+    for (const word of ["length", "mass", "temperature", "volume", "speed"]) {
+      expect(og).toContain(word);
+    }
+    const popup = new DOMParser().parseFromString(
+      resolveHead(indexHtml, repository, "extension"),
+      "text/html",
+    );
+    expect(popup.title.trim()).toBe(PAGE_TITLE);
+  });
+
+  it("escapes a hostile value per context", () => {
+    const hostile = "a\"</script><b>&'";
+    const ld = escapeJsonLd(hostile);
+    expect(ld).not.toMatch(/[<>&]/);
+    expect(JSON.parse(`"${ld}"`)).toBe(hostile);
+    expect(escapeAttr(hostile)).toBe(
+      "a&quot;&lt;/script&gt;&lt;b&gt;&amp;&#39;",
+    );
+    const resolved = resolveHead(indexHtml, repository, "production");
+    expect(LD_JSON.exec(resolved)?.[1]).not.toContain("</script>");
+    expect(() => {
+      JSON.parse(LD_JSON.exec(resolved)?.[1] ?? "");
+    }).not.toThrow();
   });
 
   it("drops the share tags from the extension popup", () => {
@@ -214,7 +260,9 @@ describe("package", () => {
     const files = Object.entries(sources);
     expect(files.length).toBeGreaterThan(2);
     for (const [file, text] of files) {
-      expect(text, file).not.toMatch(/extends\s+\w*Error\b/);
+      // The repository-URL error is the web build's own, not a conversion error.
+      const own = text.replace(/class RepositoryUrlError extends Error/, "");
+      expect(own, file).not.toMatch(/extends\s+\w*Error\b/);
       expect(text, file).not.toMatch(/\bfactor\b/);
     }
   });
