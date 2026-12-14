@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import indexHtml from "../index.html?raw";
 import packageJson from "../package.json?raw";
 import manifestJson from "../public/manifest.json?raw";
 import config from "../vite.config.js";
+import { resolveHead, siteUrl } from "./site-url.js";
 
 const sources = import.meta.glob<string>(["./**/*.ts", "!./**/*.test.ts"], {
   query: "?raw",
@@ -17,6 +20,9 @@ const stylesheets = import.meta.glob<string>("./styles/*.css", {
 });
 const css = (name: string): string => stylesheets[`./styles/${name}.css`] ?? "";
 
+const LD_JSON = /<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/;
+const repository = (JSON.parse(packageJson) as { repository: { url: string } })
+  .repository;
 const page = new DOMParser().parseFromString(indexHtml, "text/html");
 const COLOUR_LITERAL =
   /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|:[^;{}]*\b(?:white|black|red|green|blue|gray|grey|orange|yellow|purple|pink|silver|navy|teal)\b/i;
@@ -84,9 +90,11 @@ describe("index.html", () => {
   });
 
   it("loads the app from one external module and has no inline script or handler", () => {
-    const scripts = [...page.querySelectorAll("script")];
+    const scripts = [
+      ...page.querySelectorAll('script:not([type="application/ld+json"])'),
+    ];
     expect(scripts).toHaveLength(1);
-    expect(scripts[0]?.type).toBe("module");
+    expect(scripts[0]?.getAttribute("type")).toBe("module");
     expect(scripts[0]?.getAttribute("src")).toBe("/src/main.ts");
     expect(scripts[0]?.textContent.trim()).toBe("");
     for (const el of page.querySelectorAll("*")) {
@@ -96,7 +104,80 @@ describe("index.html", () => {
   });
 
   it("loads nothing from a third-party host", () => {
-    expect(indexHtml).not.toMatch(THIRD_PARTY);
+    expect(indexHtml.replace(LD_JSON, "")).not.toMatch(THIRD_PARTY);
+  });
+
+  it("has a 50 to 60 character title naming all five dimensions", () => {
+    expect(page.title.length).toBeGreaterThanOrEqual(50);
+    expect(page.title.length).toBeLessThanOrEqual(60);
+    for (const word of ["length", "mass", "temperature", "volume", "speed"]) {
+      expect(page.title).toContain(word);
+    }
+  });
+
+  it("carries valid JSON-LD describing a free web application", () => {
+    const ld = JSON.parse(LD_JSON.exec(indexHtml)?.[1] ?? "") as Record<
+      string,
+      unknown
+    >;
+    expect(ld).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "orbit",
+      applicationCategory: "UtilitiesApplication",
+      offers: { price: "0" },
+    });
+    for (const key of ["description", "url", "license"]) {
+      expect(String(ld[key]).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("has Open Graph tags and a 1200x630 image", () => {
+    for (const p of ["title", "description", "type", "url", "image"]) {
+      expect(page.querySelector(`meta[property="og:${p}"]`), p).not.toBeNull();
+    }
+    const image = page
+      .querySelector('meta[property="og:image"]')
+      ?.getAttribute("content");
+    expect(image).toMatch(/og-image\.png$/);
+    const png = readFileSync(
+      join(import.meta.dirname, "../public/og-image.png"),
+    );
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  });
+
+  it("names no host or owner of its own; the build resolves the URLs", () => {
+    expect(indexHtml).not.toMatch(/github\.io|github\.com/);
+    expect(page.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    const resolved = resolveHead(indexHtml, repository, "production");
+    expect(resolved).not.toMatch(/__SITE_URL__|__REPO_URL__/);
+    const doc = new DOMParser().parseFromString(resolved, "text/html");
+    const href = doc
+      .querySelector('link[rel="canonical"]')
+      ?.getAttribute("href");
+    expect(href).toBe(siteUrl(repository));
+    expect(href).toMatch(/^https:\/\/[^/?]+\/orbit\/$/);
+    expect(
+      doc.querySelector('meta[property="og:image"]')?.getAttribute("content"),
+    ).toBe(`${siteUrl(repository)}og-image.png`);
+  });
+
+  it("drops the share tags from the extension popup", () => {
+    const popup = resolveHead(indexHtml, repository, "extension");
+    expect(popup).not.toMatch(/ld\+json|canonical|og:|__SITE_URL__/);
+    expect(popup).toContain('<script type="module"');
+  });
+
+  it("resolves the head through a transformIndexHtml plugin", () => {
+    const resolve = config as unknown as (env: { mode: string }) => {
+      plugins: { transformIndexHtml?: unknown }[];
+    };
+    for (const mode of ["production", "extension"]) {
+      expect(
+        resolve({ mode }).plugins.filter((p) => p.transformIndexHtml),
+      ).toHaveLength(1);
+    }
   });
 });
 

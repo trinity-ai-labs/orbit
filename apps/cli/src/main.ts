@@ -70,25 +70,24 @@ Exit codes:
   2  conversion error (unknown unit, incompatible dimensions, a value below absolute zero, or a result too large to represent)
 `;
 
+const HINT = 'Run "orbit --help" for usage.';
+
 class UsageError extends Error {
   constructor(
     message: string,
-    readonly hint: string | null = 'Run "orbit --help" for usage.',
+    readonly hint: string | null = HINT,
   ) {
     super(message);
   }
 }
 
-function isDecimal(token: string): boolean {
-  try {
-    parseDecimal(token);
-    return true;
-  } catch {
-    return false;
-  }
+// "-p, --precision <value>" -> "--precision"; "--json" stays as is.
+function cleanOption(raw: string): string {
+  const name = raw.replace(/ <value>$/, "");
+  return name.includes(", ") ? (name.split(", ").pop() ?? name) : name;
 }
 
-function usageErrorFor(error: unknown): UsageError {
+export function usageErrorFor(error: unknown): UsageError {
   const message = error instanceof Error ? error.message : String(error);
   const code = (error as { code?: string }).code;
   if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
@@ -103,12 +102,14 @@ function usageErrorFor(error: unknown): UsageError {
       message,
     )?.[1];
     if (noValue) {
-      return new UsageError(`Option "${noValue}" does not take a value.`);
+      return new UsageError(
+        `Option "${cleanOption(noValue)}" does not take a value.`,
+      );
     }
-    const opt = /Option '([^']*?)(?: <value>)?' argument/.exec(message)?.[1];
+    const opt = /Option '([^']*)' argument/.exec(message)?.[1];
     return new UsageError(
       opt
-        ? `Option "${opt}" needs a value.`
+        ? `Option "${cleanOption(opt)}" needs a value.`
         : "An option is missing its value.",
     );
   }
@@ -141,8 +142,7 @@ function splitArgs(argv: string[]): { rest: string[]; numbers: string[] } {
       !afterTerminator &&
       !isOptionValue &&
       !sawPositional &&
-      /^-(\d|\.\d)/.test(token) &&
-      isDecimal(token)
+      /^-(\d|\.\d)/.test(token)
     ) {
       numbers.push(token);
       sawPositional = true;
@@ -346,7 +346,7 @@ export function main(argv: string[], io: Io): number {
       return 1;
     }
     if (error instanceof InvalidValueError) {
-      writeError(io, json, error.message);
+      writeError(io, json, error.message, HINT);
       return 1;
     }
     throw error;

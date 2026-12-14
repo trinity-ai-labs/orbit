@@ -93,6 +93,20 @@ describe("round trip", () => {
   });
 });
 
+describe("overflow fallback", () => {
+  it.each([
+    [1e308, "in", "m", 2.5400000000000002e306],
+    [-1e308, "in", "m", -2.5400000000000002e306],
+    [1e308, "lb", "kg", 4.5359237e307],
+    [-1e308, "lb", "kg", -4.5359237e307],
+  ])("keeps %j %s -> %s finite", (value, from, to, expected) => {
+    expect(convert(value, from, to)).toBe(expected);
+  });
+  it("is Infinity when the result truly exceeds the range", () => {
+    expect(convert(1e308, "km", "mm")).toBe(Infinity);
+  });
+});
+
 describe("exact documented pairs", () => {
   it.each([
     [1, "mi", "km", 1.609344],

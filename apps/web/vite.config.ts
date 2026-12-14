@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import pkg from "./package.json" with { type: "json" };
 import { normalizeRepoUrl } from "./src/repo-url.js";
+import { PAGES_BASE, resolveHead } from "./src/site-url.js";
 
 const define = {
   __REPO_URL__: JSON.stringify(normalizeRepoUrl(pkg.repository)),
@@ -14,8 +15,17 @@ const serverOpts = { port, strictPort: true };
 
 // GitHub Pages serves the project site from /orbit/. The Chrome extension
 // popup is loaded from its own folder, so its build uses relative URLs.
-export default defineConfig(({ mode }) =>
-  mode === "extension"
+export default defineConfig(({ mode }) => {
+  const plugins = [
+    {
+      name: "orbit-head",
+      transformIndexHtml: {
+        order: "pre" as const,
+        handler: (html: string) => resolveHead(html, pkg.repository, mode),
+      },
+    },
+  ];
+  return mode === "extension"
     ? {
         base: "./",
         build: {
@@ -24,14 +34,16 @@ export default defineConfig(({ mode }) =>
           modulePreload: false,
         },
         define,
+        plugins,
         server: serverOpts,
         preview: serverOpts,
       }
     : {
-        base: "/orbit/",
+        base: PAGES_BASE,
         build: { modulePreload: false },
         define,
+        plugins,
         server: serverOpts,
         preview: serverOpts,
-      },
-);
+      };
+});
