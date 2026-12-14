@@ -34,6 +34,7 @@ describe("parseDecimal", () => {
     null,
     undefined,
   ])("rejects %j", (input) => {
+    expect(() => parseDecimal(input)).toThrow(InvalidValueError);
     expect(() => parseDecimal(input)).toThrow(new InvalidValueError(input));
   });
 

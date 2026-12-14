@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convert, listUnits } from "@orbit/sdk";
-import { main, type Io } from "./main.js";
+import { main, usageErrorFor, type Io } from "./main.js";
 import pkg from "../package.json" with { type: "json" };
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[`);
@@ -218,6 +218,28 @@ describe("--list and --help", () => {
     expect(r.err).toBe("");
     expect(r.out).not.toBe("");
   });
+  it("--help documents usage, every option and the exit codes", () => {
+    const out = run(["--help"]).out;
+    expect(out).toContain("Usage:");
+    for (const opt of [
+      "--precision",
+      "--places",
+      "--list",
+      "--json",
+      "--version",
+      "--help",
+      "-p,",
+      "-l,",
+      "-v,",
+      "-h,",
+    ]) {
+      expect(out).toContain(opt);
+    }
+    expect(out).toContain("Exit codes:");
+    for (const code of ["0", "1", "2"]) {
+      expect(out).toMatch(new RegExp(`^  ${code}  `, "m"));
+    }
+  });
 });
 
 describe("colour", () => {
@@ -407,11 +429,11 @@ describe("--places", () => {
 });
 
 describe("value validation", () => {
-  it("rejects abc with the value message and no hint", () => {
+  it("rejects abc with the value message and the hint", () => {
     expect(run(["abc", "km", "mi"])).toEqual({
       code: 1,
       out: "",
-      err: 'Invalid value "abc": expected a decimal number\n',
+      err: 'Invalid value "abc": expected a decimal number\nRun "orbit --help" for usage.\n',
     });
   });
   it.each(["0x10", "NaN", "Infinity", "1e999"])(
@@ -420,15 +442,27 @@ describe("value validation", () => {
       expect(run([value, "m", "km"])).toEqual({
         code: 1,
         out: "",
-        err: `Invalid value "${value}": expected a decimal number\n`,
+        err: `Invalid value "${value}": expected a decimal number\nRun "orbit --help" for usage.\n`,
       });
     },
   );
+  it("rejects a negative overflow value as invalid, not as an unknown option", () => {
+    expect(run(["-1e999", "m", "km"])).toEqual({
+      code: 1,
+      out: "",
+      err: 'Invalid value "-1e999": expected a decimal number\nRun "orbit --help" for usage.\n',
+    });
+    const r = run(["--json", "-1e999", "m", "km"]);
+    expect(r.code).toBe(1);
+    expect((JSON.parse(r.err) as { error: string }).error).toContain(
+      'Invalid value "-1e999"',
+    );
+  });
   it("prints the exact JSON error", () => {
     expect(run(["--json", "0x10", "m", "km"])).toEqual({
       code: 1,
       out: "",
-      err: '{"error":"Invalid value \\"0x10\\": expected a decimal number"}\n',
+      err: '{"error":"Invalid value \\"0x10\\": expected a decimal number Run \\"orbit --help\\" for usage."}\n',
     });
   });
   it("words an unknown option itself", () => {
@@ -443,6 +477,52 @@ describe("value validation", () => {
     const r = run(["1", "m", "km", "--json=1"]);
     expect(r.code).toBe(1);
     expect(r.err).toContain('Option "--json" does not take a value.');
+  });
+  it("names --precision, not -p, when it is missing its value", () => {
+    for (const argv of [
+      ["1", "km", "mi", "-p"],
+      ["1", "km", "mi", "--precision"],
+    ]) {
+      const r = run(argv);
+      expect(r.code).toBe(1);
+      expect(r.err).toBe(
+        'Option "--precision" needs a value.\nRun "orbit --help" for usage.\n',
+      );
+    }
+  });
+  it("never leaks parseArgs wording from a usage error", () => {
+    const coded = (code: string, message: string) =>
+      Object.assign(new Error(message), { code });
+    const cases: [string, string][] = [
+      [
+        usageErrorFor(
+          coded(
+            "ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL",
+            "Unexpected argument 'x'",
+          ),
+        ).message,
+        "Unexpected argument.",
+      ],
+      [
+        usageErrorFor(
+          coded("ERR_PARSE_ARGS_INVALID_OPTION_VALUE", "something else"),
+        ).message,
+        "An option is missing its value.",
+      ],
+      [usageErrorFor(coded("ERR_OTHER", "boom")).message, "Invalid arguments."],
+      [usageErrorFor("boom").message, "Invalid arguments."],
+    ];
+    for (const [got, want] of cases) expect(got).toBe(want);
+    for (const argv of [
+      ["1", "m", "km", "-x"],
+      ["1", "m", "km", "--bogus"],
+      ["1", "m", "km", "--precision"],
+      ["1", "m", "km", "--json=1"],
+    ]) {
+      expect(run(argv).err).not.toMatch(
+        /ERR_PARSE_ARGS|Unknown option '|argument missing/,
+      );
+    }
   });
   it("keeps valid values unchanged", () => {
     expect(run(["1.5", "mi", "km"]).out).toBe("2.41402\n");
