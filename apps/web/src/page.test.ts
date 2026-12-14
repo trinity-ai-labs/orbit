@@ -90,7 +90,7 @@ describe("index.html", () => {
     expect(
       page.getElementById("result-announce")?.getAttribute("aria-live"),
     ).toBe("polite");
-    expect(page.querySelector("output")?.hasAttribute("aria-live")).toBe(false);
+    expect(page.querySelector("output")?.getAttribute("aria-live")).toBe("off");
     expect(page.getElementById("swap")?.getAttribute("aria-label")).toBe(
       "Swap units",
     );
